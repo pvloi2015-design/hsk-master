@@ -1,0 +1,179 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HSK MASTER - Học tiếng Trung</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fb;
+      color: #263248;
+      line-height: 1.6;
+    }
+    header {
+      background: #ffffff;
+      padding: 18px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 12px #0000000d;
+    }
+    .logo { font-size: 24px; font-weight: bold; color: #c62828; }
+    nav a {
+      text-decoration: none;
+      color: #374151;
+      margin-left: 20px;
+      font-weight: 600;
+    }
+    .hero {
+      padding: 65px 7%;
+      text-align: center;
+      background: linear-gradient(135deg,#9f1d25,#e45b42);
+      color: white;
+    }
+    .hero h1 { font-size: 38px; margin-bottom: 15px; }
+    .hero p { font-size: 17px; margin-bottom: 25px; }
+    .btn {
+      display: inline-block;
+      padding: 12px 25px;
+      background: white;
+      color: #b4232c;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .container { max-width: 1100px; margin: auto; padding: 45px 20px; }
+    .section-title { text-align: center; margin-bottom: 30px; }
+    .courses {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+      gap: 18px;
+    }
+    .course {
+      background: white;
+      padding: 25px 15px;
+      text-align: center;
+      border-radius: 12px;
+      box-shadow: 0 3px 14px #0000000c;
+    }
+    .course h3 { color: #b4232c; font-size: 25px; }
+    .course p { margin: 10px 0; color: #64748b; }
+    .course a {
+      color: #b4232c;
+      font-weight: bold;
+      text-decoration: none;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 18px;
+      margin-top: 25px;
+    }
+    .feature {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+    }
+    footer {
+      background: #263248;
+      color: white;
+      text-align: center;
+      padding: 25px;
+    }
+    @media(max-width:600px) {
+      header { flex-direction: column; gap: 12px; }
+      nav a { margin: 0 7px; font-size: 13px; }
+      .hero h1 { font-size: 29px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">HSK MASTER</div>
+  <nav>
+    <a href="#home">Trang chủ</a>
+    <a href="#courses">Khóa học</a>
+    <a href="#features">Chức năng</a>
+  </nav>
+</header>
+
+<section class="hero" id="home">
+  <h1>学习中文，开启新未来！</h1>
+  <h2>HỌC TIẾNG TRUNG – MỞ RA TƯƠNG LAI MỚI</h2>
+  <p>Hệ thống học tập tiếng Trung từ HSK1 đến HSK5</p>
+  <a class="btn" href="#courses">Bắt đầu học ngay</a>
+</section>
+
+<main>
+  <section class="container" id="courses">
+    <div class="section-title">
+      <h2>CHƯƠNG TRÌNH HỌC HSK</h2>
+      <p>Lựa chọn cấp độ phù hợp với trình độ của bạn</p>
+    </div>
+
+    <div class="courses">
+      <div class="course">
+        <h3>HSK 1</h3>
+        <p>Nền tảng tiếng Trung</p>
+        <a href="#">Khám phá →</a>
+      </div>
+      <div class="course">
+        <h3>HSK 2</h3>
+        <p>Giao tiếp cơ bản</p>
+        <a href="#">Khám phá →</a>
+      </div>
+      <div class="course">
+        <h3>HSK 3</h3>
+        <p>Mở rộng giao tiếp</p>
+        <a href="#">Khám phá →</a>
+      </div>
+      <div class="course">
+        <h3>HSK 4</h3>
+        <p>Giao tiếp nâng cao</p>
+        <a href="#">Khám phá →</a>
+      </div>
+      <div class="course">
+        <h3>HSK 5</h3>
+        <p>Sử dụng tiếng Trung chuyên sâu</p>
+        <a href="#">Khám phá →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" id="features">
+    <div class="section-title">
+      <h2>HỌC TẬP TOÀN DIỆN</h2>
+      <p>Mọi kỹ năng cần thiết trong một hệ thống</p>
+    </div>
+    <div class="features">
+      <div class="feature">
+        <h3>📚 Từ vựng</h3>
+        <p>Học chữ Hán, Pinyin và nghĩa tiếng Việt.</p>
+      </div>
+      <div class="feature">
+        <h3>✍️ Ngữ pháp</h3>
+        <p>Học cấu trúc câu và luyện đặt câu.</p>
+      </div>
+      <div class="feature">
+        <h3>🎧 Luyện nghe</h3>
+        <p>Nghe hội thoại và kiểm tra khả năng nghe hiểu.</p>
+      </div>
+      <div class="feature">
+        <h3>📊 Kiểm tra</h3>
+        <p>Làm bài tập và theo dõi kết quả học tập.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>HSK MASTER | Hệ thống học tiếng Trung HSK1–HSK5</p>
+  <p>学习中文，每天进步一点！</p>
+</footer>
+
+</body>
+</html>
