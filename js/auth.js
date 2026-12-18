@@ -51,13 +51,14 @@ export async function getCurrentUser() {
 }
 
 // 5. GỬI EMAIL KHÔI PHỤC MẬT KHẨU
+
 export async function resetPassword(email) {
   const { data, error } =
     await supabase.auth.resetPasswordForEmail(
       email.trim(),
       {
         redirectTo:
-                     'https://pvloi2015-design.github.io/hsk-master/new-password.html'
+          'https://pvloi2015-design.github.io/hsk-master/new-password.html'
       }
     );
 
@@ -65,6 +66,7 @@ export async function resetPassword(email) {
 
   return data;
 }
+
 
 // 6. CẬP NHẬT MẬT KHẨU MỚI
 export async function updatePassword(newPassword) {
