@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trang học tập - HSK MASTER</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fc;
+      color: #243047;
+    }
+
+    header {
+      background: #2457c5;
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 23px;
+    }
+
+    .logout {
+      padding: 10px 16px;
+      border: 1px solid white;
+      border-radius: 7px;
+      color: white;
+      background: transparent;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 30px auto;
+      padding: 0 18px;
+    }
+
+    .welcome {
+      margin-bottom: 25px;
+    }
+
+    .welcome h2 {
+      margin-bottom: 8px;
+      color: #2457c5;
+    }
+
+    .welcome p {
+      color: #687386;
+      line-height: 1.5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      padding: 24px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #2457c5;
+    }
+
+    .info {
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+    }
+
+    .level {
+      display: inline-block;
+      padding: 7px 15px;
+      border-radius: 20px;
+      background: #e8f0ff;
+      color: #2457c5;
+      font-weight: bold;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: #e8edf5;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-top: 15px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #2457c5;
+    }
+
+    .message {
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      background: #e8f0ff;
+      color: #2457c5;
+      line-height: 1.5;
+    }
+
+    .error {
+      background: #fdecec;
+      color: #a12626;
+    }
+
+    .back {
+      display: inline-block;
+      margin-top: 25px;
+      color: #2457c5;
+      text-decoration: none;
+    }
+
+    @media (max-width: 500px) {
+      header {
+        padding: 16px;
+      }
+
+      .container {
+        margin-top: 20px;
+      }
+
+      .card {
+        padding: 19px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>HSK MASTER</h1>
+    <button class="logout" id="logoutButton">
+      Đăng xuất
+    </button>
+  </header>
+
+  <main class="container">
+    <div id="message" class="message">
+      Đang tải thông tin tài khoản...
+    </div>
+
+    <section class="welcome">
+      <h2 id="welcomeName">Chào mừng bạn!</h2>
+      <p>
+        Chào mừng bạn đến với hệ thống học tiếng Trung HSK MASTER.
+        Hãy duy trì việc học mỗi ngày để nâng cao trình độ tiếng Trung.
+      </p>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h3>Thông tin tài khoản</h3>
+        <div class="info">
+          <div><strong>Họ và tên:</strong> <span id="displayName">Đang tải...</span></div>
+          <div><strong>Email:</strong> <span id="email">Đang tải...</span></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Trình độ hiện tại</h3>
+        <p><span class="level">HSK 1</span></p>
+        <p>Đây là cấp độ mặc định. Chúng ta sẽ kết nối trình độ thực tế sau.</p>
+      </article>
+
+      <article class="card">
+        <h3>Tiến độ học tập</h3>
+        <p>Tiến độ hoàn thành bài học</p>
+        <div class="progress-track">
+          <div class="progress-fill"></div>
+        </div>
+        <p>Chưa có dữ liệu bài học.</p>
+      </article>
+    </section>
+
+    <a class="back" href="./index.html">← Quay lại trang chủ</a>
+  </main>
+
+  <script type="module">
+    import {
+      getCurrentUser,
+      logoutUser
+    } from './js/auth.js';
+
+    import { supabase } from './js/supabase.js';
+
+    const message = document.getElementById('message');
+    const logoutButton = document.getElementById('logoutButton');
+
+    async function loadDashboard() {
+      try {
+        const user = await getCurrentUser();
+
+        if (!user) {
+          window.location.href = './login.html';
+          return;
+        }
+
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('display_name')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        const name =
+          profile?.display_name ||
+          user.user_metadata?.display_name ||
+          'Học viên';
+
+        document.getElementById('welcomeName').textContent =
+          'Xin chào, ' + name + '!';
+
+        document.getElementById('displayName').textContent = name;
+        document.getElementById('email').textContent = user.email || '';
+
+        message.textContent = 'Tài khoản đã đăng nhập thành công.';
+        message.className = 'message';
+
+      } catch (error) {
+        message.textContent =
+          'Không thể tải thông tin: ' + error.message;
+        message.className = 'message error';
+      }
+    }
+
+    logoutButton.addEventListener('click', async () => {
+      logoutButton.disabled = true;
+      logoutButton.textContent = 'Đang đăng xuất...';
+
+      try {
+        await logoutUser();
+        window.location.href = './login.html';
+      } catch (error) {
+        message.textContent =
+          'Đăng xuất thất bại: ' + error.message;
+        message.className = 'message error';
+
+        logoutButton.disabled = false;
+        logoutButton.textContent = 'Đăng xuất';
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
