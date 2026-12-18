@@ -251,7 +251,33 @@ async function loadDashboard() {
   }
 }
 
+   
+    // XỬ LÝ NÚT ĐĂNG XUẤT
+    logoutButton.addEventListener('click', async () => {
+      logoutButton.disabled = true;
+      logoutButton.textContent = 'Đang đăng xuất...';
+
+      try {
+        // Xóa phiên đăng nhập trên Supabase
+        await logoutUser();
+
+        // Chuyển về trang đăng nhập
+        window.location.replace('./login.html');
+
+      } catch (error) {
+        message.textContent =
+          'Đăng xuất thất bại: ' + error.message;
+
+        message.className = 'message error';
+
+        logoutButton.disabled = false;
+        logoutButton.textContent = 'Đăng xuất';
+      }
+    });
+
+    // Tải thông tin Dashboard
     loadDashboard();
+
   </script>
 </body>
 </html>
