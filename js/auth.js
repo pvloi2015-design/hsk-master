@@ -57,7 +57,8 @@ export async function resetPassword(email) {
       email.trim(),
       {
         redirectTo:
-          'https://pvloi2015-design.github.io/hsk-master/reset-password.html'
+         redirectTo:
+            'https://pvloi2015-design.github.io/hsk-master/new-password.html'
       }
     );
 
