@@ -191,25 +191,31 @@ nav a.auth-link:hover {
   <p>学习中文，每天进步一点！</p>
   <p>Rise Phan</p>
 </footer>
-function updateAuthLink(session) {
-  if (session) {
-    authLink.textContent = 'Tài khoản';
-    authLink.href = './dashboard.html';
-  } else {
-    authLink.textContent = 'Đăng nhập';
-    authLink.href = './login.html';
+<script type="module">
+  import { supabase } from './js/supabase.js';
+
+  const authLink = document.getElementById('authLink');
+
+  function updateAuthLink(session) {
+    if (session) {
+      authLink.textContent = 'Tài khoản';
+      authLink.href = './dashboard.html';
+    } else {
+      authLink.textContent = 'Đăng nhập';
+      authLink.href = './login.html';
+    }
   }
-}
 
-// Lấy trạng thái đăng nhập hiện tại
-const { data: { session } } =
-  await supabase.auth.getSession();
+  const { data: { session } } =
+    await supabase.auth.getSession();
 
-updateAuthLink(session);
-
-// Theo dõi khi trạng thái đăng nhập thay đổi
-supabase.auth.onAuthStateChange((event, session) => {
   updateAuthLink(session);
-});
+
+  supabase.auth.onAuthStateChange((event, session) => {
+    updateAuthLink(session);
+  });
+</script>
+</body>
+</html>
 </body>
 </html>
