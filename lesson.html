@@ -379,9 +379,9 @@
       const box = document.createElement('div');
       box.className = 'dialogue-item';
 
-      addText(box, 'div', item.speaker
-        ? 'Nhân vật ' + item.speaker
-        : '', 'subtitle');
+      if (item.speaker) {
+        addText(box, 'div', 'Người nói: ' + item.speaker, 'subtitle');
+      }
 
       addText(box, 'div', item.hanzi, 'hanzi');
       addText(box, 'div', item.pinyin, 'pinyin');
@@ -547,12 +547,18 @@ if (question.passage) {
 }
 
 
-    addText(
-      card,
-      'div',
-      question.prompt || question.question || '',
-      'question-prompt'
-    );
+    // Hiển thị hướng dẫn của từng câu hỏi.
+    if (question.instruction) {
+      addText(card, 'p', question.instruction, 'subtitle');
+    }
+
+    // Một số câu sắp xếp câu dùng translation làm gợi ý thay cho prompt.
+    const promptText = question.prompt || question.question || '';
+    if (promptText) {
+      addText(card, 'div', promptText, 'question-prompt');
+    } else if (question.translation) {
+      addText(card, 'div', 'Dịch nghĩa: ' + question.translation, 'question-prompt');
+    }
 
     const inputArea = document.createElement('div');
     card.appendChild(inputArea);
@@ -610,6 +616,24 @@ if (question.passage) {
           option.value = item;
           option.textContent = item;
           select.appendChild(option);
+        });
+
+        // Không cho chọn cùng một từ ở nhiều vị trí.
+        select.addEventListener('change', () => {
+          const selects = Array.from(inputArea.querySelectorAll('.order-select'));
+          const chosenByOthers = new Set(
+            selects.filter(other => other !== select && other.value)
+              .map(other => other.value)
+          );
+
+          selects.forEach(other => {
+            Array.from(other.options).forEach(option => {
+              if (option.value) {
+                option.disabled = chosenByOthers.has(option.value) &&
+                  other.value !== option.value;
+              }
+            });
+          });
         });
 
         label.appendChild(select);
