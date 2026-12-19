@@ -1,0 +1,738 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - HSK MASTER</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f7fc;
+      color: #243047;
+    }
+
+    header {
+      background: #2457c5;
+      color: white;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 23px;
+    }
+
+    .logout {
+      padding: 10px 16px;
+      border: 1px solid white;
+      border-radius: 7px;
+      color: white;
+      background: transparent;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .logout:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 30px auto;
+      padding: 0 18px;
+    }
+
+    .welcome {
+      margin-bottom: 25px;
+    }
+
+    .welcome h2 {
+      margin-bottom: 8px;
+      color: #2457c5;
+    }
+
+    .welcome p {
+      color: #687386;
+      line-height: 1.5;
+    }
+
+    .message {
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      background: #e8f0ff;
+      color: #2457c5;
+      line-height: 1.5;
+    }
+
+    .error {
+      background: #fdecec;
+      color: #a12626;
+    }
+
+    .section-title {
+      color: #2457c5;
+      margin: 30px 0 16px;
+      font-size: 21px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      padding: 22px;
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+    }
+
+    .card h3 {
+      margin-top: 0;
+      color: #2457c5;
+      font-size: 17px;
+    }
+
+    .info {
+      line-height: 1.9;
+      overflow-wrap: anywhere;
+    }
+
+    .stat-number {
+      color: #2457c5;
+      font-size: 30px;
+      font-weight: bold;
+      margin: 12px 0 5px;
+    }
+
+    .stat-description {
+      color: #687386;
+      font-size: 14px;
+    }
+
+    .level {
+      display: inline-block;
+      padding: 7px 15px;
+      border-radius: 20px;
+      background: #e8f0ff;
+      color: #2457c5;
+      font-weight: bold;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: #e8edf5;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: #2457c5;
+      border-radius: 20px;
+      transition: width 0.4s ease;
+    }
+
+    .level-card {
+      padding: 20px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+    }
+
+    .level-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .level-header h3 {
+      margin: 0;
+      color: #2457c5;
+    }
+
+    .level-percent {
+      font-weight: bold;
+      color: #2457c5;
+    }
+
+    .level-detail {
+      color: #687386;
+      font-size: 14px;
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #edf0f5;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: #e8f0ff;
+      color: #2457c5;
+    }
+
+    .score-good {
+      color: #16834b;
+      font-weight: bold;
+    }
+
+    .empty {
+      color: #687386;
+      padding: 18px;
+      background: white;
+      border-radius: 10px;
+    }
+
+    .back {
+      display: inline-block;
+      margin: 28px 0;
+      color: #2457c5;
+      text-decoration: none;
+    }
+
+    @media (max-width: 500px) {
+      header {
+        padding: 16px;
+      }
+
+      .container {
+        margin-top: 20px;
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      th, td {
+        padding: 10px 8px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>HSK MASTER</h1>
+    <button class="logout" id="logoutButton">
+      Đăng xuất
+    </button>
+  </header>
+
+  <main class="container">
+
+    <div id="message" class="message">
+      Đang tải thông tin tài khoản...
+    </div>
+
+    <section class="welcome">
+      <h2 id="welcomeName">Chào mừng bạn!</h2>
+      <p>
+        Chào mừng bạn đến với hệ thống học tiếng Trung HSK MASTER.
+        Hãy duy trì việc học mỗi ngày để nâng cao trình độ tiếng Trung.
+      </p>
+    </section>
+
+    <!-- THÔNG TIN TÀI KHOẢN -->
+    <h2 class="section-title">Thông tin học viên</h2>
+
+    <section class="grid">
+      <article class="card">
+        <h3>Tài khoản</h3>
+        <div class="info">
+          <div>
+            <strong>Họ và tên:</strong>
+            <span id="displayName">Đang tải...</span>
+          </div>
+          <div>
+            <strong>Email:</strong>
+            <span id="email">Đang tải...</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Trình độ đang học</h3>
+        <p>
+          <span class="level" id="currentLevel">Đang tải...</span>
+        </p>
+        <p class="stat-description" id="currentLevelDescription">
+          Đang xác định trình độ học tập.
+        </p>
+      </article>
+    </section>
+
+    <!-- TỔNG QUAN -->
+    <h2 class="section-title">Tổng quan học tập</h2>
+
+    <section class="grid">
+      <article class="card">
+        <h3>Bài học hoàn thành</h3>
+        <div class="stat-number" id="completedLessons">0</div>
+        <div class="stat-description" id="lessonCountDescription">
+          Tổng số bài học đã hoàn thành
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Tiến độ tổng thể</h3>
+        <div class="stat-number" id="overallProgress">0%</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="overallProgressBar"></div>
+        </div>
+        <div class="stat-description" id="overallProgressDescription">
+          Tiến độ hoàn thành các bài học
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Điểm trung bình</h3>
+        <div class="stat-number" id="averageScore">0</div>
+        <div class="stat-description">
+          Điểm trung bình các lần kiểm tra
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Điểm cao nhất</h3>
+        <div class="stat-number" id="bestScore">0</div>
+        <div class="stat-description">
+          Thành tích tốt nhất
+        </div>
+      </article>
+
+      <article class="card">
+        <h3>Lượt kiểm tra</h3>
+        <div class="stat-number" id="testAttempts">0</div>
+        <div class="stat-description">
+          Tổng số lần làm bài đã lưu
+        </div>
+      </article>
+    </section>
+
+    <!-- TIẾN ĐỘ TỪNG CẤP -->
+    <h2 class="section-title">Tiến độ theo cấp độ HSK</h2>
+
+    <section class="grid" id="levelProgress">
+      <div class="empty">Đang tải tiến độ các cấp độ...</div>
+    </section>
+
+    <!-- LỊCH SỬ KIỂM TRA -->
+    <h2 class="section-title">Lịch sử học tập gần đây</h2>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ngày làm bài</th>
+              <th>Bài học</th>
+              <th>Số câu đúng</th>
+              <th>Điểm</th>
+              <th>Loại bài</th>
+            </tr>
+          </thead>
+          <tbody id="recentResults">
+            <tr>
+              <td colspan="5">Đang tải lịch sử...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <a class="back" href="./index.html">
+      ← Quay lại trang chủ
+    </a>
+
+  </main>
+
+  <script type="module">
+    import { logoutUser } from './js/auth.js';
+    import { supabase } from './js/supabase.js';
+
+    const message = document.getElementById('message');
+    const logoutButton = document.getElementById('logoutButton');
+
+    function showError(text) {
+      message.textContent = text;
+      message.className = 'message error';
+    }
+
+    function formatDate(value) {
+      if (!value) return '--';
+
+      return new Date(value).toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function setText(id, value) {
+      document.getElementById(id).textContent = value;
+    }
+
+    async function loadDashboard() {
+      try {
+        // 1. Kiểm tra phiên đăng nhập
+        const {
+          data: { session },
+          error: sessionError
+        } = await supabase.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!session) {
+          window.location.replace('./login.html');
+          return;
+        }
+
+        const user = session.user;
+
+        // 2. Lấy hồ sơ người học
+        const { data: profile, error: profileError } =
+          await supabase
+            .from('profiles')
+            .select('display_name')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        const name =
+          profile?.display_name ||
+          user.user_metadata?.display_name ||
+          'Học viên';
+
+        setText('welcomeName', 'Xin chào, ' + name + '!');
+        setText('displayName', name);
+        setText('email', user.email || '');
+
+        // 3. Lấy danh sách cấp độ HSK
+        const { data: levels, error: levelError } =
+          await supabase
+            .from('hsk_levels')
+            .select('id, level_code, level_name, sort_order, planned_lesson_count')
+            .order('sort_order', { ascending: true });
+
+        if (levelError) throw levelError;
+
+        // 4. Lấy các bài học đã xuất bản để hiển thị lịch sử và nội dung hợp lệ.
+        // Tổng số bài dự kiến được lấy từ hsk_levels.planned_lesson_count.
+        const { data: lessons, error: lessonsError } =
+          await supabase
+            .from('lessons')
+            .select('id, level_id, lesson_number, title')
+            .eq('is_published', true)
+            .order('lesson_number', { ascending: true });
+
+        if (lessonsError) throw lessonsError;
+
+        // 5. Lấy tiến độ của tài khoản hiện tại
+        const { data: progressRows, error: progressError } =
+          await supabase
+            .from('user_progress')
+            .select(
+              'lesson_id, status, completion_percentage, best_score, last_accessed_at, completed_at'
+            )
+            .eq('user_id', user.id);
+
+        if (progressError) throw progressError;
+
+        // 6. Lấy lịch sử kiểm tra của tài khoản
+        const { data: results, error: resultsError } =
+          await supabase
+            .from('test_results')
+            .select(
+              'id, lesson_id, score, correct_answers, total_questions, test_type, submitted_at'
+            )
+            .eq('user_id', user.id)
+            .order('submitted_at', { ascending: false });
+
+        if (resultsError) throw resultsError;
+
+        const safeLevels = levels || [];
+        const safeLessons = lessons || [];
+        const safeProgress = progressRows || [];
+        const safeResults = results || [];
+
+        // 7. Xác định cấp độ hiện tại dựa trên toàn bộ chương trình.
+        // Chỉ chuyển cấp khi tất cả bài học của cấp hiện tại đã hoàn thành.
+        const progressMap = new Map(
+          safeProgress.map(item => [item.lesson_id, item])
+        );
+
+        const levelStats = safeLevels.map(level => {
+          const levelLessons = safeLessons.filter(
+            lesson => Number(lesson.level_id) === Number(level.id)
+          );
+          const levelCompleted = levelLessons.filter(
+            lesson => progressMap.get(lesson.id)?.status === 'completed'
+          ).length;
+
+          const plannedCount = Number(level.planned_lesson_count || 0);
+          return {
+            level,
+            lessons: levelLessons,
+            completed: levelCompleted,
+            plannedCount,
+            allCompleted: plannedCount > 0 &&
+              levelCompleted >= plannedCount
+          };
+        });
+
+        // Lấy cấp độ đầu tiên có chương trình nhưng chưa hoàn thành.
+        let currentStat = levelStats.find(
+          stat => stat.plannedCount > 0 && !stat.allCompleted
+        );
+
+        // Nếu đã hoàn thành mọi cấp độ có chương trình, chuyển sang cấp
+        // kế tiếp trong danh sách (nếu có), nhưng không tự coi cấp trống là hoàn thành.
+        if (!currentStat) {
+          const lastCurriculumIndex = levelStats.reduce(
+            (last, stat, index) => stat.plannedCount > 0 ? index : last,
+            -1
+          );
+          currentStat = levelStats[lastCurriculumIndex + 1] || null;
+        }
+
+        const currentLevel = currentStat?.level || safeLevels[0] || null;
+        const completedCount = currentStat?.completed || 0;
+        const totalLessons = currentStat?.plannedCount || 0;
+
+        const overallPercentage = totalLessons > 0
+          ? Math.round((completedCount / totalLessons) * 100)
+          : 0;
+
+        setText('completedLessons', completedCount);
+        setText(
+          'lessonCountDescription',
+          totalLessons > 0
+            ? `Đã hoàn thành ${completedCount}/${totalLessons} bài học HSK`
+            : 'Chưa có bài học được mở trong cấp độ này'
+        );
+
+        setText('overallProgress', overallPercentage + '%');
+        document.getElementById('overallProgressBar').style.width =
+          overallPercentage + '%';
+
+        setText(
+          'overallProgressDescription',
+          totalLessons > 0
+            ? `Tiến độ cấp độ hiện tại: ${completedCount}/${totalLessons} bài học`
+            : 'Tiến độ sẽ được cập nhật khi chương trình được mở'
+        );
+
+        // 8. Tính điểm trung bình và điểm cao nhất
+        const average = safeResults.length > 0
+          ? safeResults.reduce(
+              (sum, item) => sum + Number(item.score || 0), 0
+            ) / safeResults.length
+          : 0;
+
+        const best = safeResults.length > 0
+          ? Math.max(
+              ...safeResults.map(item => Number(item.score || 0))
+            )
+          : 0;
+
+        setText('averageScore', average.toFixed(1));
+        setText('bestScore', best.toFixed(1));
+        setText('testAttempts', safeResults.length);
+
+        // 9. Hiển thị cấp độ đang học
+        if (currentLevel) {
+          setText(
+            'currentLevel',
+            currentLevel.level_name || currentLevel.level_code
+          );
+
+          setText(
+            'currentLevelDescription',
+            totalLessons > 0
+              ? `Đã hoàn thành ${completedCount}/${totalLessons} bài của cấp độ này`
+              : 'Đang chờ chương trình học được cập nhật'
+          );
+        } else {
+          setText('currentLevel', 'Chưa có dữ liệu');
+          setText(
+            'currentLevelDescription',
+            'Chưa có cấp độ được thiết lập.'
+          );
+        }
+
+        // 10. Hiển thị tiến độ từng cấp độ.
+        // Bài chưa xuất bản vẫn được tính vào tổng số bài, nhưng chưa thể truy cập.
+        const levelContainer =
+          document.getElementById('levelProgress');
+
+        levelContainer.replaceChildren();
+
+        levelStats.forEach(stat => {
+          const level = stat.level;
+          const levelLessons = stat.lessons;
+          const levelCompleted = stat.completed;
+          const plannedCount = stat.plannedCount;
+
+          const percentage = plannedCount > 0
+            ? Math.round((levelCompleted / plannedCount) * 100)
+            : 0;
+
+          const card = document.createElement('article');
+          card.className = 'level-card';
+
+          const heading = document.createElement('div');
+          heading.className = 'level-header';
+
+          const title = document.createElement('h3');
+          title.textContent = level.level_name || level.level_code;
+
+          const percent = document.createElement('span');
+          percent.className = 'level-percent';
+          percent.textContent = plannedCount > 0
+            ? percentage + '%'
+            : '—';
+
+          heading.append(title, percent);
+          card.appendChild(heading);
+
+          const track = document.createElement('div');
+          track.className = 'progress-track';
+
+          const fill = document.createElement('div');
+          fill.className = 'progress-fill';
+          fill.style.width = percentage + '%';
+
+          track.appendChild(fill);
+          card.appendChild(track);
+
+          const detail = document.createElement('div');
+          detail.className = 'level-detail';
+          detail.textContent = plannedCount > 0
+            ? `Hoàn thành ${levelCompleted}/${plannedCount} bài học`
+            : 'Chưa mở chương trình học';
+
+          card.appendChild(detail);
+          levelContainer.appendChild(card);
+        });
+
+        // 11. Hiển thị lịch sử 5 lần kiểm tra gần nhất
+        const recentBody =
+          document.getElementById('recentResults');
+
+        recentBody.replaceChildren();
+
+        const recentResults = safeResults.slice(0, 5);
+
+        if (recentResults.length === 0) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+
+          cell.colSpan = 5;
+          cell.textContent = 'Bạn chưa có lịch sử làm bài.';
+
+          row.appendChild(cell);
+          recentBody.appendChild(row);
+
+        } else {
+          const lessonMap = new Map(
+            safeLessons.map(item => [item.id, item.title])
+          );
+
+          recentResults.forEach(result => {
+            const row = document.createElement('tr');
+
+            const values = [
+              formatDate(result.submitted_at),
+              lessonMap.get(result.lesson_id) || 'Bài học',
+              `${result.correct_answers}/${result.total_questions}`,
+              `${Number(result.score).toFixed(1)}/100`,
+              result.test_type
+            ];
+
+            values.forEach((value, index) => {
+              const cell = document.createElement('td');
+              cell.textContent = value;
+
+              if (index === 3) {
+                cell.className = 'score-good';
+              }
+
+              row.appendChild(cell);
+            });
+
+            recentBody.appendChild(row);
+          });
+        }
+
+        message.textContent =
+          'Tài khoản đã đăng nhập. Dữ liệu học tập được cập nhật thành công.';
+
+        message.className = 'message';
+
+      } catch (error) {
+        console.error('Dashboard error:', error);
+
+        showError(
+          'Không thể tải Dashboard: ' + error.message
+        );
+      }
+    }
+
+    // 12. Đăng xuất
+    logoutButton.addEventListener('click', async () => {
+      logoutButton.disabled = true;
+      logoutButton.textContent = 'Đang đăng xuất...';
+
+      try {
+        await logoutUser();
+        window.location.replace('./login.html');
+
+      } catch (error) {
+        showError('Đăng xuất thất bại: ' + error.message);
+
+        logoutButton.disabled = false;
+        logoutButton.textContent = 'Đăng xuất';
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
