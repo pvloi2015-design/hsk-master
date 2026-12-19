@@ -191,36 +191,25 @@ nav a.auth-link:hover {
   <p>学习中文，每天进步一点！</p>
   <p>Rise Phan</p>
 </footer>
-<script type="module" src="./js/main.js"></script>
-
-<script type="module">
-  import { supabase } from './js/supabase.js';
-
-  const authLink = document.getElementById('authLink');
-
-  async function updateAuthLink() {
-    const { data: { session }, error } =
-      await supabase.auth.getSession();
-
-    if (error) {
-      console.error('Không kiểm tra được trạng thái đăng nhập:', error);
-      return;
-    }
-
-    if (session) {
-      authLink.textContent = 'Tài khoản';
-      authLink.href = './dashboard.html';
-    } else {
-      authLink.textContent = 'Đăng nhập';
-      authLink.href = './login.html';
-    }
+function updateAuthLink(session) {
+  if (session) {
+    authLink.textContent = 'Tài khoản';
+    authLink.href = './dashboard.html';
+  } else {
+    authLink.textContent = 'Đăng nhập';
+    authLink.href = './login.html';
   }
+}
 
-  updateAuthLink();
+// Lấy trạng thái đăng nhập hiện tại
+const { data: { session } } =
+  await supabase.auth.getSession();
 
-  supabase.auth.onAuthStateChange(() => {
-    updateAuthLink();
-  });
-</script>
+updateAuthLink(session);
+
+// Theo dõi khi trạng thái đăng nhập thay đổi
+supabase.auth.onAuthStateChange((event, session) => {
+  updateAuthLink(session);
+});
 </body>
 </html>
