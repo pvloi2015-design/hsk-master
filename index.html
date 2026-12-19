@@ -23,11 +23,24 @@
     }
     .logo { font-size: 24px; font-weight: bold; color: #c62828; }
     nav a {
-      text-decoration: none;
-      color: #374151;
-      margin-left: 20px;
-      font-weight: 600;
-    }
+  text-decoration: none;
+  color: #374151;
+  margin-left: 20px;
+  font-weight: 600;
+}
+
+nav a.auth-link {
+  display: inline-block;
+  padding: 9px 18px;
+  background: #b4232c;
+  color: white;
+  border-radius: 7px;
+  transition: background 0.2s;
+}
+
+nav a.auth-link:hover {
+  background: #8f1821;
+}
     .hero {
       padding: 65px 7%;
       text-align: center;
@@ -95,10 +108,13 @@
 <header>
   <div class="logo">HSK MASTER</div>
   <nav>
-    <a href="#home">Trang chủ</a>
-    <a href="#courses">Khóa học</a>
-    <a href="#features">Chức năng</a>
-  </nav>
+  <a href="#home">Trang chủ</a>
+  <a href="#courses">Khóa học</a>
+  <a href="#features">Chức năng</a>
+  <a href="./login.html" id="authLink" class="auth-link">
+    Đăng nhập
+  </a>
+</nav>
 </header>
 
 <section class="hero" id="home">
@@ -176,5 +192,35 @@
   <p>Rise Phan</p>
 </footer>
 <script type="module" src="./js/main.js"></script>
+
+<script type="module">
+  import { supabase } from './js/supabase.js';
+
+  const authLink = document.getElementById('authLink');
+
+  async function updateAuthLink() {
+    const { data: { session }, error } =
+      await supabase.auth.getSession();
+
+    if (error) {
+      console.error('Không kiểm tra được trạng thái đăng nhập:', error);
+      return;
+    }
+
+    if (session) {
+      authLink.textContent = 'Tài khoản';
+      authLink.href = './dashboard.html';
+    } else {
+      authLink.textContent = 'Đăng nhập';
+      authLink.href = './login.html';
+    }
+  }
+
+  updateAuthLink();
+
+  supabase.auth.onAuthStateChange(() => {
+    updateAuthLink();
+  });
+</script>
 </body>
 </html>
