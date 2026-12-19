@@ -492,13 +492,48 @@
       'question-title'
     );
 
-    if (question.passage) {
-      const passage = document.createElement('div');
-      passage.className = 'passage';
+    
+if (question.passage) {
+  const passage = document.createElement('div');
+  passage.className = 'passage';
 
-      addText(passage, 'div', question.passage);
-      card.appendChild(passage);
-    }
+  if (Array.isArray(question.passage)) {
+    question.passage.forEach(item => {
+      const line = document.createElement('div');
+
+      if (typeof item === 'string') {
+        addText(line, 'div', item);
+      } else {
+        if (item.speaker) {
+          addText(line, 'div', 'Nhân vật ' + item.speaker, 'subtitle');
+        }
+
+        if (item.hanzi) {
+          addText(line, 'div', item.hanzi, 'hanzi');
+        }
+
+        if (item.pinyin) {
+          addText(line, 'div', item.pinyin, 'pinyin');
+        }
+
+        if (item.vietnamese) {
+          addText(line, 'div', item.vietnamese, 'meaning');
+        }
+      }
+
+      passage.appendChild(line);
+    });
+  } else if (typeof question.passage === 'string') {
+    addText(passage, 'div', question.passage);
+  } else {
+    addText(passage, 'div', question.passage.hanzi || '');
+    addText(passage, 'div', question.passage.pinyin || '', 'pinyin');
+    addText(passage, 'div', question.passage.vietnamese || '', 'meaning');
+  }
+
+  card.appendChild(passage);
+}
+
 
     addText(
       card,
