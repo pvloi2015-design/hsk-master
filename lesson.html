@@ -296,6 +296,12 @@
     <div id="exercises"></div>
 
     <div id="scoreSummary" class="result hidden"></div>
+
+    <button id="finishLessonButton" type="button">
+      Hoàn thành bài học và lưu kết quả
+    </button>
+
+    <div id="finalSaveMessage" class="result hidden"></div>
   </section>
 
   <a class="back-link" href="./dashboard.html">
@@ -323,6 +329,12 @@
   let totalEarned = 0;
   let totalPossible = 0;
   let answeredCount = 0;
+
+  // Lưu câu trả lời đã được chấm thành công theo từng câu hỏi.
+  const submittedAnswers = new Map();
+  let lessonStartedAt = Date.now();
+  let lessonSubmitted = false;
+  let expectedExerciseCount = 0;
 
   function showError(message) {
     statusMessage.textContent = message;
@@ -698,9 +710,12 @@ if (question.passage) {
 
         result.classList.remove('hidden');
 
+        // Chỉ ghi nhận câu trả lời sau khi máy chủ chấm thành công.
+        submittedAnswers.set(exercise.id, answer);
+
         totalPossible += data.total_points;
         totalEarned += data.earned_points;
-        answeredCount++;
+        answeredCount = submittedAnswers.size;
 
         updateScoreSummary();
 
@@ -733,6 +748,108 @@ if (question.passage) {
       `Đã chấm ${answeredCount} câu. ` +
       `Tổng điểm các câu đã chấm: ${totalEarned}/${totalPossible}.`;
   }
+
+  async function finishLesson() {
+    const finishButton =
+      document.getElementById('finishLessonButton');
+    const finalMessage =
+      document.getElementById('finalSaveMessage');
+
+    if (lessonSubmitted) {
+      return;
+    }
+
+    if (!currentSession?.access_token) {
+      finalMessage.className = 'result incorrect';
+      finalMessage.textContent =
+        'Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.';
+      finalMessage.classList.remove('hidden');
+      return;
+    }
+
+    if (expectedExerciseCount === 0 ||
+        submittedAnswers.size !== expectedExerciseCount) {
+      alert(
+        `Bạn cần chấm đủ ${expectedExerciseCount} câu trước khi hoàn thành bài học. ` +
+        `Hiện tại đã chấm ${submittedAnswers.size} câu.`
+      );
+      return;
+    }
+
+    finishButton.disabled = true;
+    finishButton.textContent = 'Đang lưu kết quả...';
+    finalMessage.className = 'result';
+    finalMessage.textContent = 'Máy chủ đang kiểm tra và lưu bài làm của bạn...';
+    finalMessage.classList.remove('hidden');
+
+    try {
+      const answers = Array.from(
+        submittedAnswers.entries()
+      ).map(([exercise_id, answer]) => ({
+        exercise_id,
+        answer
+      }));
+
+      const durationSeconds = Math.max(
+        0,
+        Math.floor((Date.now() - lessonStartedAt) / 1000)
+      );
+
+      const response = await fetch(
+        `${SUPABASE_URL}/functions/v1/submit-lesson`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_PUBLISHABLE_KEY,
+            'Authorization':
+              'Bearer ' + currentSession.access_token
+          },
+          body: JSON.stringify({
+            lesson_id: LESSON_ID,
+            answers,
+            duration_seconds: durationSeconds
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.error || 'Không thể lưu kết quả bài học.'
+        );
+      }
+
+      lessonSubmitted = true;
+
+      finalMessage.className = 'result correct';
+      finalMessage.textContent =
+        `Đã lưu kết quả thành công! ` +
+        `Bạn trả lời đúng ${data.correct_answers}/${data.total_questions} câu. ` +
+        `Điểm: ${data.score}/100. ` +
+        `Tiến độ bài học: ${data.completion_percentage}%.`;
+
+      finishButton.textContent = 'Đã hoàn thành và lưu kết quả';
+
+      // Khóa các nút chấm lại sau khi máy chủ đã lưu thành công.
+      document.querySelectorAll('#exercises button').forEach(button => {
+        button.disabled = true;
+      });
+
+    } catch (error) {
+      console.error('Lỗi lưu kết quả:', error);
+      finalMessage.className = 'result incorrect';
+      finalMessage.textContent =
+        error.message || 'Có lỗi xảy ra khi lưu kết quả.';
+      finishButton.disabled = false;
+      finishButton.textContent = 'Thử lưu kết quả lần nữa';
+    }
+  }
+
+  document
+    .getElementById('finishLessonButton')
+    .addEventListener('click', finishLesson);
 
   async function loadLesson() {
     try {
@@ -796,6 +913,8 @@ if (question.passage) {
       if (vocabularyResult.error) throw vocabularyResult.error;
       if (grammarResult.error) throw grammarResult.error;
       if (exerciseResult.error) throw exerciseResult.error;
+
+      expectedExerciseCount = (exerciseResult.data || []).length;
 
       renderLesson(lesson, levelResult.data);
       renderVocabulary(vocabularyResult.data || []);
