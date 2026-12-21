@@ -29,17 +29,23 @@
 
     header h1 { margin: 0; font-size: 23px; }
 
-    button, a.button {
+    button {
       border: 0;
       border-radius: 7px;
       padding: 11px 16px;
       cursor: pointer;
       font-weight: bold;
-      text-decoration: none;
-      display: inline-block;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
     }
 
     .logout { background: white; color: #173b75; }
+    .primary { background: #2457c5; color: white; }
+    .secondary { background: #e8edf5; color: #263449; }
+    .edit { background: #e8f0ff; color: #2457c5; }
 
     .container {
       max-width: 1150px;
@@ -55,7 +61,7 @@
       margin-bottom: 20px;
     }
 
-    .welcome h2 { color: #173b75; margin-top: 0; }
+    .welcome h2, .panel h2 { color: #173b75; margin-top: 0; }
 
     .stats {
       display: grid;
@@ -70,8 +76,6 @@
       margin-top: 10px;
     }
 
-    .panel h2 { color: #173b75; margin-top: 0; }
-
     .message {
       padding: 13px;
       border-radius: 7px;
@@ -83,10 +87,63 @@
     .error { background: #fdecec; color: #a12626; }
     .success { background: #e8f7ed; color: #166534; }
 
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .form-box {
+      background: #f7f9fd;
+      border: 1px solid #dce4f0;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .form-box.show { display: block; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 7px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    input:focus {
+      outline: 2px solid #b8cdfc;
+      border-color: #2457c5;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
       margin-top: 15px;
+      min-width: 650px;
     }
 
     th, td {
@@ -112,9 +169,10 @@
       margin: 15px 0 30px;
     }
 
-    @media(max-width: 600px) {
-      table { font-size: 13px; }
-      th, td { padding: 9px 6px; }
+    @media(max-width: 650px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .container { margin-top: 18px; }
+      .welcome, .panel, .stat { padding: 17px; }
     }
   </style>
 </head>
@@ -152,10 +210,53 @@
 
   <section class="panel">
     <h2>Quản lý cấp độ HSK</h2>
-    <p>Danh sách các cấp độ hiện có trong hệ thống.</p>
+    <p>Thêm mới, chỉnh sửa và sắp xếp các cấp độ HSK.</p>
 
     <div id="levelMessage" class="message">
       Đang tải danh sách cấp độ...
+    </div>
+
+    <div class="toolbar">
+      <strong>Danh sách cấp độ</strong>
+      <button class="primary" id="addButton">+ Thêm cấp độ</button>
+    </div>
+
+    <div class="form-box" id="levelForm">
+      <h3 id="formTitle">Thêm cấp độ mới</h3>
+
+      <form id="levelFormElement">
+        <div class="form-grid">
+
+          <div>
+            <label for="levelCode">Mã cấp độ</label>
+            <input id="levelCode" type="text"
+              placeholder="Ví dụ: HSK10" required maxlength="20">
+          </div>
+
+          <div>
+            <label for="levelName">Tên cấp độ</label>
+            <input id="levelName" type="text"
+              placeholder="Ví dụ: HSK Cấp 10" required maxlength="100">
+          </div>
+
+          <div>
+            <label for="sortOrder">Thứ tự hiển thị</label>
+            <input id="sortOrder" type="number"
+              min="1" step="1" required>
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="primary" id="saveButton">
+            Lưu cấp độ
+          </button>
+
+          <button type="button" class="secondary" id="cancelButton">
+            Hủy
+          </button>
+        </div>
+      </form>
     </div>
 
     <div style="overflow-x:auto">
@@ -166,10 +267,12 @@
             <th>Mã cấp độ</th>
             <th>Tên cấp độ</th>
             <th>ID</th>
+            <th>Thao tác</th>
           </tr>
         </thead>
+
         <tbody id="levelsTable">
-          <tr><td colspan="4">Đang tải...</td></tr>
+          <tr><td colspan="5">Đang tải...</td></tr>
         </tbody>
       </table>
     </div>
@@ -190,9 +293,50 @@
   const levelsTable = document.getElementById('levelsTable');
   const logoutButton = document.getElementById('logoutButton');
 
-  function showError(element, text) {
+  const levelForm = document.getElementById('levelForm');
+  const formElement = document.getElementById('levelFormElement');
+
+  const addButton = document.getElementById('addButton');
+  const cancelButton = document.getElementById('cancelButton');
+  const saveButton = document.getElementById('saveButton');
+
+  let editingId = null;
+  let currentLevels = [];
+
+  function showMessage(element, text, type = '') {
     element.textContent = text;
-    element.className = 'message error';
+    element.className = 'message' + (type ? ' ' + type : '');
+  }
+
+  function closeForm() {
+    levelForm.classList.remove('show');
+    formElement.reset();
+    editingId = null;
+    document.getElementById('formTitle').textContent = 'Thêm cấp độ mới';
+    saveButton.textContent = 'Lưu cấp độ';
+  }
+
+  function openAddForm() {
+    closeForm();
+    document.getElementById('sortOrder').value =
+      currentLevels.length + 1;
+    levelForm.classList.add('show');
+    document.getElementById('levelCode').focus();
+  }
+
+  function openEditForm(level) {
+    editingId = level.id;
+
+    document.getElementById('formTitle').textContent =
+      'Chỉnh sửa cấp độ ' + level.level_code;
+
+    document.getElementById('levelCode').value = level.level_code;
+    document.getElementById('levelName').value = level.level_name;
+    document.getElementById('sortOrder').value = level.sort_order;
+
+    saveButton.textContent = 'Cập nhật cấp độ';
+    levelForm.classList.add('show');
+    document.getElementById('levelCode').focus();
   }
 
   async function loadAdmin() {
@@ -215,8 +359,8 @@
       if (adminError) throw adminError;
 
       if (isAdmin !== true) {
-        message.textContent = 'Bạn không có quyền truy cập khu vực quản trị.';
-        message.className = 'message error';
+        showMessage(message,
+          'Bạn không có quyền truy cập khu vực quản trị.', 'error');
 
         setTimeout(() => {
           window.location.replace('./dashboard.html');
@@ -231,14 +375,16 @@
       document.getElementById('welcomeName').textContent =
         'Xin chào Quản trị viên!';
 
-      message.textContent =
-        'Xác thực thành công. Bạn đang truy cập với quyền Admin.';
-      message.className = 'message success';
+      showMessage(message,
+        'Xác thực thành công. Bạn đang truy cập với quyền Admin.',
+        'success');
 
       await loadLevels();
 
     } catch (error) {
-      showError(message, 'Không thể tải trang quản trị: ' + error.message);
+      console.error(error);
+      showMessage(message,
+        'Không thể tải trang quản trị: ' + error.message, 'error');
     }
   }
 
@@ -251,9 +397,19 @@
 
       if (error) throw error;
 
-      levelsTable.innerHTML = '';
+      currentLevels = data || [];
+      levelsTable.replaceChildren();
 
-      (data || []).forEach(level => {
+      if (currentLevels.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.textContent = 'Chưa có cấp độ nào.';
+        row.appendChild(cell);
+        levelsTable.appendChild(row);
+      }
+
+      currentLevels.forEach(level => {
         const row = document.createElement('tr');
 
         [
@@ -267,21 +423,129 @@
           row.appendChild(cell);
         });
 
+        const actionCell = document.createElement('td');
+        const editButton = document.createElement('button');
+
+        editButton.type = 'button';
+        editButton.className = 'edit';
+        editButton.textContent = 'Sửa';
+
+        editButton.addEventListener('click', () => {
+          openEditForm(level);
+        });
+
+        actionCell.appendChild(editButton);
+        row.appendChild(actionCell);
         levelsTable.appendChild(row);
       });
 
       document.getElementById('levelCount').textContent =
-        (data || []).length;
+        currentLevels.length;
 
-      levelMessage.textContent =
-        'Đã tải danh sách cấp độ thành công.';
-
-      levelMessage.className = 'message success';
+      showMessage(levelMessage,
+        'Đã tải ' + currentLevels.length + ' cấp độ thành công.',
+        'success');
 
     } catch (error) {
-      showError(levelMessage, 'Lỗi tải cấp độ: ' + error.message);
+      console.error(error);
+      showMessage(levelMessage,
+        'Lỗi tải cấp độ: ' + error.message, 'error');
     }
   }
+
+  addButton.addEventListener('click', openAddForm);
+  cancelButton.addEventListener('click', closeForm);
+
+  formElement.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const levelCode = document.getElementById('levelCode')
+      .value.trim().toUpperCase();
+
+    const levelName = document.getElementById('levelName')
+      .value.trim();
+
+    const sortOrder = Number(
+      document.getElementById('sortOrder').value
+    );
+
+    if (!/^[A-Z0-9_-]+$/.test(levelCode)) {
+      showMessage(levelMessage,
+        'Mã cấp độ chỉ được chứa chữ in hoa, số, dấu gạch ngang hoặc gạch dưới.',
+        'error');
+      return;
+    }
+
+    if (!levelName) {
+      showMessage(levelMessage, 'Vui lòng nhập tên cấp độ.', 'error');
+      return;
+    }
+
+    if (!Number.isInteger(sortOrder) || sortOrder < 1) {
+      showMessage(levelMessage,
+        'Thứ tự phải là số nguyên lớn hơn 0.', 'error');
+      return;
+    }
+
+    const duplicate = currentLevels.some(level =>
+      level.level_code.toUpperCase() === levelCode &&
+      level.id !== editingId
+    );
+
+    if (duplicate) {
+      showMessage(levelMessage,
+        'Mã cấp độ này đã tồn tại.', 'error');
+      return;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = 'Đang lưu...';
+
+    try {
+      let result;
+
+      if (editingId !== null) {
+        result = await supabase
+          .from('hsk_levels')
+          .update({
+            level_code: levelCode,
+            level_name: levelName,
+            sort_order: sortOrder
+          })
+          .eq('id', editingId);
+
+      } else {
+        result = await supabase
+          .from('hsk_levels')
+          .insert({
+            level_code: levelCode,
+            level_name: levelName,
+            sort_order: sortOrder
+          });
+      }
+
+      if (result.error) throw result.error;
+
+      closeForm();
+      await loadLevels();
+
+      showMessage(levelMessage,
+        editingId === null
+          ? 'Đã lưu cấp độ thành công.'
+          : 'Đã cập nhật cấp độ thành công.',
+        'success');
+
+    } catch (error) {
+      console.error(error);
+      showMessage(levelMessage,
+        'Không thể lưu cấp độ: ' + error.message, 'error');
+
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent =
+        editingId !== null ? 'Cập nhật cấp độ' : 'Lưu cấp độ';
+    }
+  });
 
   logoutButton.addEventListener('click', async () => {
     logoutButton.disabled = true;
@@ -290,7 +554,8 @@
       await logoutUser();
       window.location.replace('./login.html');
     } catch (error) {
-      showError(message, 'Đăng xuất thất bại: ' + error.message);
+      showMessage(message,
+        'Đăng xuất thất bại: ' + error.message, 'error');
       logoutButton.disabled = false;
     }
   });
