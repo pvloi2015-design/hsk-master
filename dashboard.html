@@ -424,6 +424,13 @@
         }
 
         const user = session.user;
+        // Kiểm tra quyền quản trị của tài khoản
+const { data: isAdmin, error: adminError } =
+  await supabase.rpc('is_admin');
+
+console.log('Tài khoản:', user.email);
+console.log('Quyền quản trị:', isAdmin);
+console.log('Lỗi kiểm tra:', adminError);
 
         // 2. Lấy hồ sơ người học
         const { data: profile, error: profileError } =
