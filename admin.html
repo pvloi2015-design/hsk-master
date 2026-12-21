@@ -1,0 +1,302 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản trị HSK MASTER</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #263449;
+    }
+
+    header {
+      background: #173b75;
+      color: white;
+      padding: 20px 5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 { margin: 0; font-size: 23px; }
+
+    button, a.button {
+      border: 0;
+      border-radius: 7px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: bold;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .logout { background: white; color: #173b75; }
+
+    .container {
+      max-width: 1150px;
+      margin: 30px auto;
+      padding: 0 18px;
+    }
+
+    .welcome, .panel, .stat {
+      background: white;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 3px 14px rgba(0,0,0,.05);
+      margin-bottom: 20px;
+    }
+
+    .welcome h2 { color: #173b75; margin-top: 0; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 30px;
+      color: #2457c5;
+      margin-top: 10px;
+    }
+
+    .panel h2 { color: #173b75; margin-top: 0; }
+
+    .message {
+      padding: 13px;
+      border-radius: 7px;
+      background: #e8f0ff;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .error { background: #fdecec; color: #a12626; }
+    .success { background: #e8f7ed; color: #166534; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+
+    th, td {
+      padding: 13px;
+      border-bottom: 1px solid #e5eaf1;
+      text-align: left;
+    }
+
+    th { background: #f3f6fb; }
+
+    .tag {
+      background: #e8f0ff;
+      color: #2457c5;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+
+    .back {
+      color: #2457c5;
+      text-decoration: none;
+      display: inline-block;
+      margin: 15px 0 30px;
+    }
+
+    @media(max-width: 600px) {
+      table { font-size: 13px; }
+      th, td { padding: 9px 6px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>HSK MASTER | QUẢN TRỊ</h1>
+  <button class="logout" id="logoutButton">Đăng xuất</button>
+</header>
+
+<main class="container">
+
+  <div id="message" class="message">
+    Đang kiểm tra quyền quản trị...
+  </div>
+
+  <section class="welcome">
+    <h2 id="welcomeName">Khu vực quản trị</h2>
+    <p>Quản lý nội dung, chương trình và dữ liệu hệ thống học tiếng Trung HSK MASTER.</p>
+    <p><strong>Tài khoản:</strong> <span id="adminEmail">Đang tải...</span></p>
+  </section>
+
+  <section class="stats">
+    <article class="stat">
+      Tổng cấp độ HSK
+      <strong id="levelCount">--</strong>
+    </article>
+
+    <article class="stat">
+      Trạng thái quản trị
+      <strong style="font-size:20px">Đã xác thực</strong>
+    </article>
+  </section>
+
+  <section class="panel">
+    <h2>Quản lý cấp độ HSK</h2>
+    <p>Danh sách các cấp độ hiện có trong hệ thống.</p>
+
+    <div id="levelMessage" class="message">
+      Đang tải danh sách cấp độ...
+    </div>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Thứ tự</th>
+            <th>Mã cấp độ</th>
+            <th>Tên cấp độ</th>
+            <th>ID</th>
+          </tr>
+        </thead>
+        <tbody id="levelsTable">
+          <tr><td colspan="4">Đang tải...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <a class="back" href="./dashboard.html">
+    ← Quay lại trang tài khoản
+  </a>
+
+</main>
+
+<script type="module">
+  import { supabase } from './js/supabase.js';
+  import { logoutUser } from './js/auth.js';
+
+  const message = document.getElementById('message');
+  const levelMessage = document.getElementById('levelMessage');
+  const levelsTable = document.getElementById('levelsTable');
+  const logoutButton = document.getElementById('logoutButton');
+
+  function showError(element, text) {
+    element.textContent = text;
+    element.className = 'message error';
+  }
+
+  async function loadAdmin() {
+    try {
+      const {
+        data: { session },
+        error: sessionError
+      } = await supabase.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (!session) {
+        window.location.replace('./login.html');
+        return;
+      }
+
+      const { data: isAdmin, error: adminError } =
+        await supabase.rpc('is_admin');
+
+      if (adminError) throw adminError;
+
+      if (isAdmin !== true) {
+        message.textContent = 'Bạn không có quyền truy cập khu vực quản trị.';
+        message.className = 'message error';
+
+        setTimeout(() => {
+          window.location.replace('./dashboard.html');
+        }, 2000);
+
+        return;
+      }
+
+      document.getElementById('adminEmail').textContent =
+        session.user.email || '';
+
+      document.getElementById('welcomeName').textContent =
+        'Xin chào Quản trị viên!';
+
+      message.textContent =
+        'Xác thực thành công. Bạn đang truy cập với quyền Admin.';
+      message.className = 'message success';
+
+      await loadLevels();
+
+    } catch (error) {
+      showError(message, 'Không thể tải trang quản trị: ' + error.message);
+    }
+  }
+
+  async function loadLevels() {
+    try {
+      const { data, error } = await supabase
+        .from('hsk_levels')
+        .select('id, level_code, level_name, sort_order')
+        .order('sort_order', { ascending: true });
+
+      if (error) throw error;
+
+      levelsTable.innerHTML = '';
+
+      (data || []).forEach(level => {
+        const row = document.createElement('tr');
+
+        [
+          level.sort_order,
+          level.level_code,
+          level.level_name,
+          level.id
+        ].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value ?? '';
+          row.appendChild(cell);
+        });
+
+        levelsTable.appendChild(row);
+      });
+
+      document.getElementById('levelCount').textContent =
+        (data || []).length;
+
+      levelMessage.textContent =
+        'Đã tải danh sách cấp độ thành công.';
+
+      levelMessage.className = 'message success';
+
+    } catch (error) {
+      showError(levelMessage, 'Lỗi tải cấp độ: ' + error.message);
+    }
+  }
+
+  logoutButton.addEventListener('click', async () => {
+    logoutButton.disabled = true;
+
+    try {
+      await logoutUser();
+      window.location.replace('./login.html');
+    } catch (error) {
+      showError(message, 'Đăng xuất thất bại: ' + error.message);
+      logoutButton.disabled = false;
+    }
+  });
+
+  loadAdmin();
+</script>
+
+</body>
+</html>
