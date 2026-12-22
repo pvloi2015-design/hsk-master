@@ -67,15 +67,16 @@ function renderList(schema){
   const item=normalizeItem(raw);const card=document.createElement('div');card.className='item-card';
   const head=document.createElement('div');head.className='item-head';const title=document.createElement('b');title.textContent='Mục '+(index+1);const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Xóa mục';del.onclick=()=>{contentData[schema.key].splice(index,1);renderList(schema);};head.append(title,del);card.append(head);
   const grid=document.createElement('div');grid.className='item-grid';
+  let sourceSelect=null, uploadWrap=null, youtubeFieldWrap=null, previewBox=null;
   if(schema.key==='videos'){
    const sourceWrap=document.createElement('div');sourceWrap.className='field wide';
    const sourceLabel=document.createElement('label');sourceLabel.textContent='Nguồn video';
-   const sourceSelect=document.createElement('select');
+   sourceSelect=document.createElement('select');
    [['youtube','YouTube'],['storage','Tệp MP4/WebM tải lên']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sourceSelect.append(o);});
    sourceSelect.value=item.source_type||((item.storage_path)?'storage':'youtube');
    sourceSelect.onchange=()=>{contentData.videos[index]={...(contentData.videos[index]||{}),source_type:sourceSelect.value};renderList(schema);};
    sourceWrap.append(sourceLabel,sourceSelect);grid.append(sourceWrap);
-   const uploadWrap=document.createElement('div');uploadWrap.className='field wide';
+   uploadWrap=document.createElement('div');uploadWrap.className='field wide';
    const uploadLabel=document.createElement('label');uploadLabel.textContent='Tải video lên Supabase Storage (MP4/WebM, tối đa 50 MB)';
    const file=document.createElement('input');file.type='file';file.accept='video/mp4,video/webm,.mp4,.webm';
    const uploadStatus=document.createElement('span');uploadStatus.className='hint';uploadStatus.textContent=item.storage_path?'Đã chọn tệp: '+item.storage_path:'Chưa tải tệp lên.';
@@ -100,14 +101,14 @@ function renderList(schema){
    };
    uploadWrap.append(uploadLabel,file,uploadBtn,uploadStatus);grid.append(uploadWrap);
   }
-  let youtubeFieldWrap=null; schema.fields.forEach(([key,label])=>{const wrap=document.createElement('div');wrap.className='field'+(['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?' wide':'');const lab=document.createElement('label');lab.textContent=label;let input;
+  schema.fields.forEach(([key,label])=>{const wrap=document.createElement('div');wrap.className='field'+(['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?' wide':'');const lab=document.createElement('label');lab.textContent=label;let input;
    input=['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?document.createElement('textarea'):document.createElement('input');
    input.value=item[key]??'';input.dataset.key=key;input.addEventListener('input',()=>{if(!Array.isArray(contentData[schema.key]))contentData[schema.key]=[];contentData[schema.key][index]={...(contentData[schema.key][index]||{}),[key]:input.value};});
    wrap.append(lab,input);grid.append(wrap);if(key==='youtube_url')youtubeFieldWrap=wrap;
   });
   if(schema.key==='videos'){
    const applyVideoSource=()=>{const isStorage=sourceSelect.value==='storage';uploadWrap.classList.toggle('hidden',!isStorage);if(youtubeFieldWrap)youtubeFieldWrap.classList.toggle('hidden',isStorage);};applyVideoSource();sourceSelect.onchange=()=>{contentData.videos[index]={...(contentData.videos[index]||{}),source_type:sourceSelect.value};applyVideoSource();};
-   const previewBox=document.createElement('div');previewBox.className='field wide';
+   previewBox=document.createElement('div');previewBox.className='field wide';
    const previewLabel=document.createElement('label');previewLabel.textContent='Xem trước video YouTube';
    const previewBtn=document.createElement('button');previewBtn.type='button';previewBtn.className='secondary';previewBtn.textContent='Tạo xem trước';
    const previewArea=document.createElement('div');
