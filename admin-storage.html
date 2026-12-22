@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý video Storage | HSK MASTER</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fc;color:#263248;font:15px Arial;line-height:1.5}header{background:#a9232d;color:white;padding:16px 5%;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}header a{color:white;text-decoration:none}main{max-width:1100px;margin:24px auto;padding:0 16px}.panel{background:white;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 3px 15px #0000000b}h2{margin:0 0 12px;color:#a9232d}.msg{padding:11px 14px;border-radius:8px;background:#e8f0ff;margin-bottom:16px}.error{background:#fdecec;color:#a12626}.ok{background:#e8f7ed;color:#166534}.hint{font-size:13px;color:#64748b}button{border:0;border-radius:7px;padding:9px 13px;background:#a9232d;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#e8edf5;color:#263248}button:disabled{opacity:.5;cursor:not-allowed}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e5e7eb;vertical-align:top}th{background:#f8fafc}.tag{display:inline-block;padding:3px 8px;border-radius:20px;font-size:12px}.used{background:#fff4df;color:#946200}.orphan{background:#e8f7ed;color:#166534}.path{font:12px ui-monospace,monospace;overflow-wrap:anywhere}.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style></head>
+<body>
+<header><strong>HSK MASTER – QUẢN LÝ VIDEO STORAGE</strong><a href="./admin.html">← Trang quản trị</a></header>
+<main>
+<div id="msg" class="msg">Đang xác thực quyền quản trị...</div>
+<section class="panel">
+<h2>Dọn dẹp tệp video không còn sử dụng</h2>
+<p>Trang này đối chiếu các tệp trong bucket <b>lesson-videos</b> với toàn bộ dữ liệu bài học. Chỉ tệp được xác định không còn đường dẫn tham chiếu mới có thể xóa.</p>
+<p class="hint">Tệp đang được bài học sử dụng sẽ bị khóa nút xóa. Việc xóa tệp là vĩnh viễn; không xóa dữ liệu bài học.</p>
+<div class="actions"><button id="scan">Quét lại Storage</button><span id="summary" class="hint"></span></div>
+</section>
+<section class="panel">
+<div class="tablewrap"><table><thead><tr><th>Tệp</th><th>Đường dẫn</th><th>Dung lượng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="rows"><tr><td colspan="5">Đang tải...</td></tr></tbody></table></div>
+</section>
+</main>
+<script type="module">
+import {supabase} from './js/supabase.js';
+const $=id=>document.getElementById(id);
+let ready=false;
+function msg(text,type=''){ $('msg').textContent=text;$('msg').className='msg '+type; }
+function bytes(n){if(n==null)return '—';if(n<1024*1024)return (n/1024).toFixed(1)+' KB';return (n/1024/1024).toFixed(2)+' MB';}
+function collectPaths(value,set){
+ if(Array.isArray(value)){value.forEach(v=>collectPaths(v,set));return;}
+ if(value&&typeof value==='object'){for(const [k,v] of Object.entries(value)){if(k==='storage_path'&&typeof v==='string'&&v.trim())set.add(v.trim());collectPaths(v,set);}}
+}
+async function listFolder(prefix=''){
+ const all=[];let offset=0;
+ while(true){
+  const {data,error}=await supabase.storage.from('lesson-videos').list(prefix,{limit:100,offset,sortBy:{column:'name',order:'asc'}});
+  if(error)throw error;
+  const items=data||[];all.push(...items);if(items.length<100)break;offset+=items.length;
+ }
+ const files=[];
+ for(const item of all){
+  const path=prefix?prefix+'/'+item.name:item.name;
+  if(item.id===null){files.push(...await listFolder(path));}
+  else files.push({name:item.name,path,metadata:item.metadata||{}});
+ }
+ return files;
+}
+async function scan(){
+ if(!ready)return;
+ $('scan').disabled=true;$('rows').innerHTML='<tr><td colspan="5">Đang quét...</td></tr>';
+ try{
+  const [files,lessons]=await Promise.all([
+   listFolder(''),
+   supabase.from('lessons').select('id,title,content')
+  ]);
+  if(lessons.error)throw lessons.error;
+  const refs=new Set();(lessons.data||[]).forEach(row=>collectPaths(row.content,refs));
+  $('rows').replaceChildren();
+  let orphanCount=0,usedCount=0;
+  if(!files.length){$('rows').innerHTML='<tr><td colspan="5">Bucket chưa có tệp.</td></tr>';}
+  files.forEach(file=>{
+   const used=refs.has(file.path);if(used)usedCount++;else orphanCount++;
+   const tr=document.createElement('tr');
+   const name=document.createElement('td');name.textContent=file.name;
+   const path=document.createElement('td');path.className='path';path.textContent=file.path;
+   const size=document.createElement('td');size.textContent=bytes(file.metadata.size);
+   const status=document.createElement('td');const tag=document.createElement('span');tag.className='tag '+(used?'used':'orphan');tag.textContent=used?'Đang được bài học tham chiếu':'Chưa thấy tham chiếu';status.append(tag);
+   const action=document.createElement('td');const btn=document.createElement('button');btn.textContent=used?'Đang sử dụng':'Xóa tệp';btn.disabled=used;btn.className=used?'secondary':'';
+   btn.onclick=()=>removeFile(file.path,btn);action.append(btn);
+   tr.append(name,path,size,status,action);$('rows').append(tr);
+  });
+  $('summary').textContent=`Tổng ${files.length} tệp · ${usedCount} đang dùng · ${orphanCount} chưa được tham chiếu`;
+  msg('Đã quét xong. Tệp đang được bài học sử dụng đã được khóa xóa.','ok');
+ }catch(e){$('rows').innerHTML='<tr><td colspan="5">Không thể quét: '+String(e.message).replace(/[&<>]/g,'')+'</td></tr>';msg('Lỗi quét Storage: '+e.message,'error');}
+ finally{$('scan').disabled=false;}
+}
+async function removeFile(path,button){
+ if(!confirm('Bạn chắc chắn muốn xóa vĩnh viễn tệp này khỏi Storage?\n\n'+path+'\n\nChỉ tiếp tục nếu bạn không còn cần tệp này.'))return;
+ button.disabled=true;
+ try{
+  // Re-check references immediately before deletion to reduce accidental removal.
+  const {data,error}=await supabase.from('lessons').select('id,title,content');
+  if(error)throw error;
+  const refs=new Set();(data||[]).forEach(row=>collectPaths(row.content,refs));
+  if(refs.has(path))throw new Error('Tệp hiện đã được một bài học tham chiếu; thao tác xóa bị hủy.');
+  const {error:delError}=await supabase.storage.from('lesson-videos').remove([path]);
+  if(delError)throw delError;
+  msg('Đã xóa tệp không còn được bài học tham chiếu.','ok');
+  await scan();
+ }catch(e){msg('Không xóa được tệp: '+e.message,'error');button.disabled=false;}
+}
+async function init(){
+ try{
+  const {data:{session},error}=await supabase.auth.getSession();if(error)throw error;
+  if(!session){location.replace('./login.html');return;}
+  const {data:admin,error:adminError}=await supabase.rpc('is_admin');if(adminError)throw adminError;
+  if(!admin){msg('Tài khoản không có quyền quản trị.','error');$('scan').disabled=true;return;}
+  ready=true;msg('Đã xác thực quyền quản trị.','ok');await scan();
+ }catch(e){msg('Không thể khởi tạo: '+e.message,'error');}
+}
+$('scan').onclick=scan;init();
+</script></body></html>
