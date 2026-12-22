@@ -4,272 +4,196 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bài học HSK1 - HSK MASTER</title>
+  <title>Bài học - HSK MASTER</title>
 
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root {
+      --brand: #b32635;
+      --brand-dark: #8f1d2a;
+      --ink: #202b3c;
+      --muted: #718096;
+      --line: #e8edf3;
+      --surface: #ffffff;
+      --canvas: #f6f7fb;
+      --soft-red: #fff1f2;
+      --soft-blue: #eef5ff;
+      --radius: 16px;
+      --shadow: 0 8px 28px rgba(31, 45, 61, .06);
     }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+
     body {
-      font-family: Arial, sans-serif;
-      background: #f4f7fc;
-      color: #263248;
-      line-height: 1.6;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.65;
     }
 
     header {
-      background: #a9232d;
-      color: white;
-      padding: 18px 6%;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      min-height: 66px;
+      padding: 12px max(22px, calc((100% - 1120px) / 2));
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    header h1 {
-      font-size: 22px;
-    }
-
-    header a {
+      justify-content: space-between;
+      gap: 16px;
       color: white;
-      text-decoration: none;
-      font-weight: bold;
+      background: rgba(150, 30, 44, .97);
+      box-shadow: 0 3px 16px rgba(48, 20, 25, .14);
+      backdrop-filter: blur(12px);
     }
 
-    .container {
-      max-width: 1050px;
-      margin: 30px auto;
-      padding: 0 18px;
+    header h1 { font-size: 19px; letter-spacing: .5px; font-weight: 800; }
+    header a {
+      color: white; text-decoration: none; font-size: 13px;
+      font-weight: 700; padding: 8px 13px; border: 1px solid #ffffff55;
+      border-radius: 999px; transition: .2s;
     }
+    header a:hover { background: #ffffff20; }
 
-    .card {
-      background: white;
-      padding: 25px;
-      margin-bottom: 22px;
-      border-radius: 13px;
-      box-shadow: 0 3px 15px #0000000b;
-    }
-
-    h2 {
-      color: #a9232d;
-      margin-bottom: 15px;
-    }
-
-    h3 {
-      color: #334155;
-      margin-bottom: 12px;
-    }
-
-    .subtitle {
-      color: #64748b;
-      margin-bottom: 12px;
-    }
+    .container { max-width: 1000px; margin: 28px auto 56px; padding: 0 20px; }
 
     .message {
-      padding: 14px;
-      background: #e8f0ff;
-      color: #2457c5;
-      border-radius: 8px;
-      margin-bottom: 20px;
+      padding: 10px 14px; margin: 0 0 16px; border-radius: 10px;
+      background: var(--soft-blue); color: #315b91; font-size: 13px;
+      border: 1px solid #dceaff;
+    }
+    .error { background: #fff0f0; color: #a12626; border-color: #ffdada; }
+
+    .card {
+      background: var(--surface); padding: 25px; margin-bottom: 17px;
+      border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: var(--shadow);
     }
 
-    .error {
-      background: #fdecec;
-      color: #a12626;
+    .card > h2 {
+      display: flex; align-items: center; gap: 10px;
+      color: var(--ink); font-size: 19px; margin-bottom: 17px;
+      letter-spacing: -.25px;
     }
+    .card > h2::before {
+      content: ""; width: 4px; height: 21px; border-radius: 5px;
+      background: var(--brand); flex: 0 0 4px;
+    }
+
+    .hero-card {
+      position: relative; overflow: hidden; padding: 30px;
+      background: linear-gradient(115deg, #fff 0%, #fff 62%, #fff3f4 100%);
+      border-color: #f3dfe2;
+    }
+    .hero-card::after {
+      content: "你好"; position: absolute; right: 28px; top: 5px;
+      color: rgba(179, 38, 53, .07); font-size: clamp(76px, 12vw, 130px);
+      line-height: 1; font-weight: 900; pointer-events: none;
+    }
+    .hero-card .subtitle {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 4px 11px; margin-bottom: 9px; border-radius: 999px;
+      color: var(--brand); background: var(--soft-red);
+      font-size: 12px; font-weight: 800;
+    }
+    .hero-card h2 {
+      position: relative; z-index: 1; color: var(--ink);
+      font-size: clamp(25px, 4vw, 34px); line-height: 1.25;
+      margin-bottom: 9px; max-width: 78%;
+    }
+    #lessonDescription { position: relative; z-index: 1; color: var(--muted); max-width: 680px; }
+
+    .lesson-nav {
+      display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px;
+      padding: 10px 12px; background: white; border: 1px solid var(--line);
+      border-radius: 13px; box-shadow: 0 3px 12px rgba(31,45,61,.035);
+    }
+    .lesson-nav a {
+      color: #596579; text-decoration: none; font-size: 12px;
+      font-weight: 700; padding: 7px 11px; border-radius: 8px;
+      background: #f7f8fb; transition: .2s;
+    }
+    .lesson-nav a:hover { color: var(--brand); background: var(--soft-red); }
+
+    .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 9px; }
+    ul { padding-left: 21px; }
+    li { margin: 5px 0; }
 
     .dialogue-item {
-      padding: 15px;
-      margin: 10px 0;
-      background: #f8fafc;
-      border-left: 4px solid #a9232d;
-      border-radius: 7px;
+      display: grid; grid-template-columns: minmax(0, 1fr);
+      padding: 15px 17px; margin: 10px 0; background: #fafbfe;
+      border: 1px solid #edf0f5; border-left: 3px solid var(--brand);
+      border-radius: 11px;
     }
+    .hanzi { font-size: 25px; font-weight: 750; color: var(--brand); line-height: 1.4; }
+    .pinyin { color: #2863a6; margin-top: 3px; font-size: 14px; }
+    .meaning { color: var(--muted); font-size: 14px; }
 
-    .hanzi {
-      font-size: 25px;
-      font-weight: bold;
-      color: #a9232d;
-    }
-
-    .pinyin {
-      color: #2563a6;
-      margin-top: 4px;
-    }
-
-    .meaning {
-      color: #64748b;
-    }
-
-    .vocab-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 13px;
-    }
-
+    .vocab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
     .vocab-item {
-      padding: 15px;
-      border: 1px solid #e5e7eb;
-      border-radius: 9px;
+      padding: 15px; border: 1px solid var(--line); border-radius: 12px;
+      background: #fff; transition: transform .18s, box-shadow .18s;
     }
+    .vocab-item:hover { transform: translateY(-2px); box-shadow: 0 7px 18px #1f2d3d0d; }
+    .vocab-item .hanzi { font-size: 26px; }
+    .example { margin-top: 10px; padding: 10px 12px; background: #f7f8fb; border-radius: 9px; }
 
-    .grammar-item {
-      padding: 17px;
-      margin: 12px 0;
-      background: #f8fafc;
-      border-radius: 9px;
-    }
+    .grammar-item { padding: 17px; margin: 10px 0; background: #fafbfe; border: 1px solid var(--line); border-radius: 12px; }
+    .grammar-item h3 { color: var(--ink); font-size: 16px; margin-bottom: 6px; }
+    .pattern { color: var(--brand); font-weight: 800; margin: 7px 0; }
 
-    .video-item {
-      padding: 16px;
-      margin: 14px 0;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      background: #fff;
-    }
+    .video-item { padding: 15px; margin: 12px 0; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .video-item h3 { font-size: 15px; color: var(--ink); margin-bottom: 5px; }
+    .video-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; display: block; background: #101827; margin-top: 10px; }
+    .video-player { width: 100%; max-height: 520px; border-radius: 10px; display: block; background: #101827; margin-top: 10px; }
 
-    .video-frame {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border: 0;
-      border-radius: 8px;
-      display: block;
-      background: #0f172a;
-      margin-top: 10px;
-    }
-
-    .video-player {
-      width: 100%;
-      max-height: 520px;
-      border-radius: 8px;
-      display: block;
-      background: #0f172a;
-      margin-top: 10px;
-    }
-
-    .pattern {
-      color: #a9232d;
-      font-weight: bold;
-      margin: 8px 0;
-    }
-
-    .example {
-      margin-top: 10px;
-      padding: 10px;
-      background: white;
-      border-radius: 7px;
-    }
-
-    .exercise {
-      padding: 20px;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      margin: 15px 0;
-    }
-
-    .question-title {
-      font-weight: bold;
-      margin-bottom: 12px;
-    }
-
-    .question-prompt {
-      font-size: 20px;
-      margin: 12px 0;
-      color: #a9232d;
-    }
-
-    .passage {
-      background: #f8fafc;
-      padding: 13px;
-      border-radius: 8px;
-      margin: 12px 0;
-    }
-
-    .option {
-      display: block;
-      padding: 11px;
-      border: 1px solid #dbe2ea;
-      border-radius: 7px;
-      margin: 8px 0;
-      cursor: pointer;
-    }
-
-    .option:hover {
-      background: #fff4f4;
-      border-color: #a9232d;
-    }
-
+    .exercise { padding: 18px; border: 1px solid var(--line); border-radius: 12px; margin: 12px 0; background: #fff; }
+    .question-title { font-weight: 800; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+    .question-prompt { font-size: 19px; margin: 10px 0; color: var(--brand); font-weight: 700; }
+    .passage { background: #f8f9fc; padding: 13px; border-radius: 9px; margin: 10px 0; }
+    .option { display: block; padding: 10px 12px; border: 1px solid #e1e6ee; border-radius: 9px; margin: 7px 0; cursor: pointer; transition: .15s; }
+    .option:hover { background: var(--soft-red); border-color: #e7aab1; }
     input, textarea, select {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 7px;
-      margin: 8px 0;
-      font-size: 16px;
+      max-width: 100%; padding: 11px 12px; border: 1px solid #d6deea;
+      border-radius: 9px; margin: 7px 0; font: inherit; background: white;
     }
-
     button {
-      background: #a9232d;
-      color: white;
-      padding: 11px 20px;
-      border: none;
-      border-radius: 7px;
-      cursor: pointer;
-      font-weight: bold;
-      margin-top: 10px;
+      background: var(--brand); color: white; padding: 11px 17px;
+      border: 0; border-radius: 9px; cursor: pointer; font-weight: 750;
+      margin-top: 10px; transition: .2s;
+    }
+    button:hover { background: var(--brand-dark); transform: translateY(-1px); }
+    button:disabled { background: #9aa5b5; cursor: not-allowed; transform: none; }
+
+    .result { padding: 12px 14px; border-radius: 10px; margin-top: 12px; background: #f1f5f9; font-size: 14px; }
+    .correct { background: #e9f8ef; color: #166534; }
+    .incorrect { background: #fff0f0; color: #a12626; }
+    .hidden { display: none; }
+    .back-link { display: inline-block; margin: 8px 0 25px; color: var(--brand); text-decoration: none; font-weight: 750; font-size: 14px; }
+
+    @media (max-width: 640px) {
+      header { min-height: 58px; padding: 10px 16px; }
+      header h1 { font-size: 17px; }
+      .container { margin: 17px auto 35px; padding: 0 13px; }
+      .card { padding: 18px; border-radius: 13px; }
+      .hero-card { padding: 23px 19px; }
+      .hero-card h2 { max-width: 100%; font-size: 25px; }
+      .hero-card::after { right: 12px; top: 15px; font-size: 72px; }
+      .card > h2 { font-size: 17px; }
+      .lesson-nav { gap: 6px; padding: 9px; }
+      .lesson-nav a { font-size: 11px; padding: 6px 8px; }
+      .vocab-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .vocab-item { padding: 12px; }
+      .vocab-item .hanzi { font-size: 23px; }
+      .dialogue-item { padding: 13px; }
+      .hanzi { font-size: 23px; }
+      .exercise { padding: 14px; }
+      header a { font-size: 12px; padding: 7px 10px; }
     }
 
-    button:hover {
-      background: #801923;
-    }
-
-    button:disabled {
-      background: #94a3b8;
-      cursor: not-allowed;
-    }
-
-    .result {
-      padding: 13px;
-      border-radius: 8px;
-      margin-top: 13px;
-      background: #f1f5f9;
-    }
-
-    .correct {
-      background: #e8f7ed;
-      color: #166534;
-    }
-
-    .incorrect {
-      background: #fdecec;
-      color: #a12626;
-    }
-
-    .hidden {
-      display: none;
-    }
-
-    .back-link {
-      display: inline-block;
-      margin: 10px 0 30px;
-      color: #a9232d;
-      text-decoration: none;
-      font-weight: bold;
-    }
-
-    @media(max-width: 600px) {
-      .card {
-        padding: 17px;
-      }
-
-      header {
-        padding: 15px;
-      }
+    @media (max-width: 380px) {
+      .vocab-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -287,14 +211,23 @@
     Đang tải dữ liệu bài học...
   </div>
 
-  <section class="card">
+  <section class="card hero-card">
     <p class="subtitle" id="levelName">HSK 1</p>
     <h2 id="lessonTitle">Đang tải bài học...</h2>
     <p id="lessonDescription"></p>
   </section>
 
-  <section class="card">
-    <h2>1. Mục tiêu bài học</h2>
+  <nav class="lesson-nav" aria-label="Điều hướng nội dung bài học">
+    <a href="#objectivesCard">Mục tiêu</a>
+    <a href="#dialogueCard">Hội thoại</a>
+    <a href="#vocabularyCard">Từ vựng</a>
+    <a href="#grammarCard">Ngữ pháp</a>
+    <a href="#videosCard">Video</a>
+    <a href="#practiceCard">Luyện tập</a>
+  </nav>
+
+  <section class="card" id="objectivesCard">
+    <h2>🎯 Mục tiêu bài học</h2>
     <ul id="objectives"></ul>
   </section>
 
@@ -314,7 +247,7 @@
   </section>
 
   <section class="card" id="videosCard">
-    <h2>5. Video bài học</h2>
+    <h2>▶️ Video bài học</h2>
     <div id="videos"><p class="subtitle">Đang tải video...</p></div>
   </section>
 
