@@ -35,7 +35,7 @@ const schemas={
  vocabulary:{label:'2. Từ vựng',key:'vocabulary',fields:[['hanzi','Chữ Hán'],['pinyin','Pinyin'],['word_type','Từ loại'],['meaning','Nghĩa tiếng Việt'],['example','Ví dụ tiếng Trung'],['example_pinyin','Pinyin ví dụ'],['example_translation','Dịch ví dụ']]},
  grammar:{label:'3. Ngữ pháp',key:'grammar',fields:[['title','Tên cấu trúc'],['pattern','Cấu trúc'],['explanation','Giải thích'],['example','Ví dụ tiếng Trung'],['pinyin','Pinyin'],['translation','Dịch nghĩa']]},
  dialogue:{label:'4. Hội thoại',key:'dialogue',fields:[['speaker','Nhân vật'],['hanzi','Chữ Hán'],['pinyin','Pinyin'],['vietnamese','Nghĩa tiếng Việt']]},
- videos:{label:'5. Video bài học',key:'videos',fields:[['title','Tên video'],['description','Mô tả'],['source_type','Nguồn video (youtube/storage)'],['youtube_url','Đường dẫn YouTube'],['storage_path','Đường dẫn tệp MP4 trong Storage'],['thumbnail_url','Đường dẫn ảnh đại diện'],['subtitles','Phụ đề (nếu có)']]},
+ videos:{label:'5. Video bài học',key:'videos',fields:[['title','Tên video'],['description','Mô tả'],['youtube_url','Đường dẫn YouTube'],['thumbnail_url','Đường dẫn ảnh đại diện'],['subtitles','Phụ đề (nếu có)']]},
  listening:{label:'6. Luyện nghe',key:'listening',fields:[['title','Tên bài nghe'],['audio_url','Đường dẫn tệp âm thanh'],['transcript','Nội dung nghe / transcript'],['question','Câu hỏi'],['options','Các lựa chọn (mỗi dòng một lựa chọn)'],['answer','Đáp án'],['explanation','Giải thích']]},
  reading:{label:'7. Luyện đọc',key:'reading',fields:[['title','Tên bài đọc'],['text','Văn bản tiếng Trung'],['pinyin','Pinyin'],['translation','Bản dịch'],['question','Câu hỏi'],['options','Các lựa chọn (mỗi dòng một lựa chọn)'],['answer','Đáp án']]},
  exercises:{label:'8. Bài tập',key:'exercises',fields:[['type','Dạng bài (multiple_choice/fill_blank/order/translation)'],['question','Câu hỏi'],['options','Các lựa chọn (mỗi dòng một lựa chọn)'],['answer','Đáp án'],['explanation','Giải thích']]},
@@ -92,7 +92,7 @@ function renderList(schema){
      const {error}=await supabase.storage.from('lesson-videos').upload(path,chosen,{upsert:false,contentType:chosen.type});
      if(error)throw error;
      contentData.videos[index]={...(contentData.videos[index]||{}),source_type:'storage',storage_path:path,video_url:''};
-     sourceSelect.value='storage';uploadStatus.textContent='Tải lên thành công: '+path;
+     sourceSelect.value='storage';if(typeof applyVideoSource==='function')applyVideoSource();uploadStatus.textContent='Tải lên thành công: '+path;
      const {data:signed,error:signedError}=await supabase.storage.from('lesson-videos').createSignedUrl(path,3600);
      if(!signedError&&signed?.signedUrl){const preview=document.createElement('video');preview.controls=true;preview.src=signed.signedUrl;preview.style.width='100%';preview.style.maxWidth='520px';preview.style.marginTop='8px';uploadWrap.append(preview);}
     }catch(err){uploadStatus.textContent='Lỗi tải lên: '+err.message;}
@@ -100,18 +100,19 @@ function renderList(schema){
    };
    uploadWrap.append(uploadLabel,file,uploadBtn,uploadStatus);grid.append(uploadWrap);
   }
-  schema.fields.forEach(([key,label])=>{const wrap=document.createElement('div');wrap.className='field'+(['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?' wide':'');const lab=document.createElement('label');lab.textContent=label;let input;
+  let youtubeFieldWrap=null; schema.fields.forEach(([key,label])=>{const wrap=document.createElement('div');wrap.className='field'+(['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?' wide':'');const lab=document.createElement('label');lab.textContent=label;let input;
    input=['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?document.createElement('textarea'):document.createElement('input');
    input.value=item[key]??'';input.dataset.key=key;input.addEventListener('input',()=>{if(!Array.isArray(contentData[schema.key]))contentData[schema.key]=[];contentData[schema.key][index]={...(contentData[schema.key][index]||{}),[key]:input.value};});
-   wrap.append(lab,input);grid.append(wrap);
+   wrap.append(lab,input);grid.append(wrap);if(key==='youtube_url')youtubeFieldWrap=wrap;
   });
   if(schema.key==='videos'){
+   const applyVideoSource=()=>{const isStorage=sourceSelect.value==='storage';uploadWrap.classList.toggle('hidden',!isStorage);if(youtubeFieldWrap)youtubeFieldWrap.classList.toggle('hidden',isStorage);};applyVideoSource();sourceSelect.onchange=()=>{contentData.videos[index]={...(contentData.videos[index]||{}),source_type:sourceSelect.value};applyVideoSource();};
    const previewBox=document.createElement('div');previewBox.className='field wide';
    const previewLabel=document.createElement('label');previewLabel.textContent='Xem trước video YouTube';
    const previewBtn=document.createElement('button');previewBtn.type='button';previewBtn.className='secondary';previewBtn.textContent='Tạo xem trước';
    const previewArea=document.createElement('div');
    previewBtn.onclick=()=>{const url=grid.querySelector('input[data-key="youtube_url"]')?.value||item.youtube_url||'';const embed=youtubeEmbed(url);previewArea.replaceChildren();if(!embed){previewArea.textContent='Đường dẫn YouTube chưa hợp lệ.';return;}const frame=document.createElement('iframe');frame.src=embed;frame.width='100%';frame.height='280';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.style.border='0';previewArea.append(frame);};
-   previewBox.append(previewLabel,previewBtn,previewArea);card.append(previewBox);
+   previewBox.append(previewLabel,previewBtn,previewArea);previewBox.dataset.videoPreview='1';previewBox.classList.toggle('hidden',(item.source_type||'youtube')==='storage');sourceSelect.addEventListener('change',()=>previewBox.classList.toggle('hidden',sourceSelect.value==='storage'));card.append(previewBox);
   }
   card.append(grid);root.append(card);
  });
