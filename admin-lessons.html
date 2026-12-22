@@ -101,7 +101,6 @@ function renderList(schema){
      uploadStatus.textContent='Đã sẵn sàng phát video từ Supabase Storage.';
     }catch(err){uploadStatus.textContent='Không tạo được liên kết xem video: '+err.message;}
    };
-   if(item.storage_path)showStoragePreview(item.storage_path);
    const uploadBtn=document.createElement('button');uploadBtn.type='button';uploadBtn.className='secondary';uploadBtn.textContent='Tải video lên';
    uploadBtn.onclick=async()=>{
     const chosen=file.files?.[0];if(!chosen){uploadStatus.textContent='Vui lòng chọn tệp MP4 hoặc WebM.';return;}
