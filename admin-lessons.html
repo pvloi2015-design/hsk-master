@@ -35,7 +35,7 @@ const schemas={
  vocabulary:{label:'2. Từ vựng',key:'vocabulary',fields:[['hanzi','Chữ Hán'],['pinyin','Pinyin'],['word_type','Từ loại'],['meaning','Nghĩa tiếng Việt'],['example','Ví dụ tiếng Trung'],['example_pinyin','Pinyin ví dụ'],['example_translation','Dịch ví dụ']]},
  grammar:{label:'3. Ngữ pháp',key:'grammar',fields:[['title','Tên cấu trúc'],['pattern','Cấu trúc'],['explanation','Giải thích'],['example','Ví dụ tiếng Trung'],['pinyin','Pinyin'],['translation','Dịch nghĩa']]},
  dialogue:{label:'4. Hội thoại',key:'dialogue',fields:[['speaker','Nhân vật'],['hanzi','Chữ Hán'],['pinyin','Pinyin'],['vietnamese','Nghĩa tiếng Việt']]},
- videos:{label:'5. Video bài học',key:'videos',fields:[['title','Tên video'],['description','Mô tả'],['video_url','Đường dẫn YouTube/video'],['thumbnail_url','Đường dẫn ảnh đại diện'],['subtitles','Phụ đề (nếu có)']]},
+ videos:{label:'5. Video bài học',key:'videos',fields:[['title','Tên video'],['description','Mô tả'],['source_type','Nguồn video (youtube/storage)'],['youtube_url','Đường dẫn YouTube'],['storage_path','Đường dẫn tệp MP4 trong Storage'],['thumbnail_url','Đường dẫn ảnh đại diện'],['subtitles','Phụ đề (nếu có)']]},
  listening:{label:'6. Luyện nghe',key:'listening',fields:[['title','Tên bài nghe'],['audio_url','Đường dẫn tệp âm thanh'],['transcript','Nội dung nghe / transcript'],['question','Câu hỏi'],['options','Các lựa chọn (mỗi dòng một lựa chọn)'],['answer','Đáp án'],['explanation','Giải thích']]},
  reading:{label:'7. Luyện đọc',key:'reading',fields:[['title','Tên bài đọc'],['text','Văn bản tiếng Trung'],['pinyin','Pinyin'],['translation','Bản dịch'],['question','Câu hỏi'],['options','Các lựa chọn (mỗi dòng một lựa chọn)'],['answer','Đáp án']]},
  exercises:{label:'8. Bài tập',key:'exercises',fields:[['type','Dạng bài (multiple_choice/fill_blank/order/translation)'],['question','Câu hỏi'],['options','Các lựa chọn (mỗi dòng một lựa chọn)'],['answer','Đáp án'],['explanation','Giải thích']]},
@@ -44,6 +44,9 @@ const schemas={
 function message(t,c=''){$('msg').textContent=t;$('msg').className='message '+c;}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function normalizeItem(item){const x={...item};Object.keys(x).forEach(k=>{if(Array.isArray(x[k]))x[k]=x[k].join('\n');else if(x[k]===null||x[k]===undefined)x[k]='';});return x;}
+function youtubeEmbed(url){
+ try{const u=new URL(url);let id='';if(u.hostname.includes('youtu.be'))id=u.pathname.slice(1);else if(u.hostname.includes('youtube.com'))id=u.searchParams.get('v')||u.pathname.split('/').filter(Boolean).pop();return id?'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id):'';}catch{return '';}
+}
 function renderSections(){
  const root=$('contentSections');root.replaceChildren();
  Object.values(schemas).forEach(schema=>{
@@ -64,16 +67,61 @@ function renderList(schema){
   const item=normalizeItem(raw);const card=document.createElement('div');card.className='item-card';
   const head=document.createElement('div');head.className='item-head';const title=document.createElement('b');title.textContent='Mục '+(index+1);const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Xóa mục';del.onclick=()=>{contentData[schema.key].splice(index,1);renderList(schema);};head.append(title,del);card.append(head);
   const grid=document.createElement('div');grid.className='item-grid';
+  if(schema.key==='videos'){
+   const sourceWrap=document.createElement('div');sourceWrap.className='field wide';
+   const sourceLabel=document.createElement('label');sourceLabel.textContent='Nguồn video';
+   const sourceSelect=document.createElement('select');
+   [['youtube','YouTube'],['storage','Tệp MP4/WebM tải lên']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;sourceSelect.append(o);});
+   sourceSelect.value=item.source_type||((item.storage_path)?'storage':'youtube');
+   sourceSelect.onchange=()=>{contentData.videos[index]={...(contentData.videos[index]||{}),source_type:sourceSelect.value};renderList(schema);};
+   sourceWrap.append(sourceLabel,sourceSelect);grid.append(sourceWrap);
+   const uploadWrap=document.createElement('div');uploadWrap.className='field wide';
+   const uploadLabel=document.createElement('label');uploadLabel.textContent='Tải video lên Supabase Storage (MP4/WebM, tối đa 50 MB)';
+   const file=document.createElement('input');file.type='file';file.accept='video/mp4,video/webm,.mp4,.webm';
+   const uploadStatus=document.createElement('span');uploadStatus.className='hint';uploadStatus.textContent=item.storage_path?'Đã chọn tệp: '+item.storage_path:'Chưa tải tệp lên.';
+   const uploadBtn=document.createElement('button');uploadBtn.type='button';uploadBtn.className='secondary';uploadBtn.textContent='Tải video lên';
+   uploadBtn.onclick=async()=>{
+    const chosen=file.files?.[0];if(!chosen){uploadStatus.textContent='Vui lòng chọn tệp MP4 hoặc WebM.';return;}
+    if(!['video/mp4','video/webm'].includes(chosen.type)){uploadStatus.textContent='Định dạng không hợp lệ. Chỉ nhận MP4/WebM.';return;}
+    if(chosen.size>50*1024*1024){uploadStatus.textContent='Tệp vượt quá giới hạn 50 MB.';return;}
+    uploadBtn.disabled=true;uploadStatus.textContent='Đang tải lên...';
+    try{
+     const lessonKey=$('lessonId').value||('draft-'+crypto.randomUUID());
+     const safeName=chosen.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+     const path=lessonKey+'/'+Date.now()+'-'+safeName;
+     const {error}=await supabase.storage.from('lesson-videos').upload(path,chosen,{upsert:false,contentType:chosen.type});
+     if(error)throw error;
+     contentData.videos[index]={...(contentData.videos[index]||{}),source_type:'storage',storage_path:path,video_url:''};
+     sourceSelect.value='storage';uploadStatus.textContent='Tải lên thành công: '+path;
+     const {data:signed,error:signedError}=await supabase.storage.from('lesson-videos').createSignedUrl(path,3600);
+     if(!signedError&&signed?.signedUrl){const preview=document.createElement('video');preview.controls=true;preview.src=signed.signedUrl;preview.style.width='100%';preview.style.maxWidth='520px';preview.style.marginTop='8px';uploadWrap.append(preview);}
+    }catch(err){uploadStatus.textContent='Lỗi tải lên: '+err.message;}
+    finally{uploadBtn.disabled=false;}
+   };
+   uploadWrap.append(uploadLabel,file,uploadBtn,uploadStatus);grid.append(uploadWrap);
+  }
   schema.fields.forEach(([key,label])=>{const wrap=document.createElement('div');wrap.className='field'+(['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?' wide':'');const lab=document.createElement('label');lab.textContent=label;let input;
    input=['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?document.createElement('textarea'):document.createElement('input');
-   input.value=item[key]??'';input.addEventListener('input',()=>{if(!Array.isArray(contentData[schema.key]))contentData[schema.key]=[];contentData[schema.key][index]={...(contentData[schema.key][index]||{}),[key]:input.value};});
+   input.value=item[key]??'';input.dataset.key=key;input.addEventListener('input',()=>{if(!Array.isArray(contentData[schema.key]))contentData[schema.key]=[];contentData[schema.key][index]={...(contentData[schema.key][index]||{}),[key]:input.value};});
    wrap.append(lab,input);grid.append(wrap);
   });
+  if(schema.key==='videos'){
+   const previewBox=document.createElement('div');previewBox.className='field wide';
+   const previewLabel=document.createElement('label');previewLabel.textContent='Xem trước video YouTube';
+   const previewBtn=document.createElement('button');previewBtn.type='button';previewBtn.className='secondary';previewBtn.textContent='Tạo xem trước';
+   const previewArea=document.createElement('div');
+   previewBtn.onclick=()=>{const url=grid.querySelector('input[data-key="youtube_url"]')?.value||item.youtube_url||'';const embed=youtubeEmbed(url);previewArea.replaceChildren();if(!embed){previewArea.textContent='Đường dẫn YouTube chưa hợp lệ.';return;}const frame=document.createElement('iframe');frame.src=embed;frame.width='100%';frame.height='280';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.style.border='0';previewArea.append(frame);};
+   previewBox.append(previewLabel,previewBtn,previewArea);card.append(previewBox);
+  }
   card.append(grid);root.append(card);
  });
 }
 function loadVisual(c){contentData={...c};$('objectives').value=Array.isArray(c.objectives)?c.objectives.join('\n'):'';Object.keys(schemas).forEach(k=>{if(!Array.isArray(contentData[k]))contentData[k]=[];});renderSections();}
-function visualContent(){return {...contentData,objectives:$('objectives').value.split('\n').map(x=>x.trim()).filter(Boolean)};}
+function visualContent(){
+ const out={...contentData,objectives:$('objectives').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+ ['listening','reading','exercises','tests'].forEach(k=>{if(Array.isArray(out[k]))out[k]=out[k].map(item=>({...item,options:typeof item.options==='string'?item.options.split('\n').map(x=>x.trim()).filter(Boolean):item.options}));});
+ return out;
+}
 function switchMode(next){
  if(next==='json'){$('contentJson').value=JSON.stringify(visualContent(),null,2);}
  else{try{const parsed=JSON.parse($('contentJson').value||'{}');if(!parsed||Array.isArray(parsed)||typeof parsed!=='object')throw Error('JSON phải là đối tượng.');loadVisual(parsed);}catch(e){message('JSON chưa hợp lệ: '+e.message,'error');return;}}
