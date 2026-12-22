@@ -1001,13 +1001,24 @@ if (question.passage) {
 
       currentSession = session;
 
+      // Xác định quyền quản trị bằng RPC đã được cấu hình trong Supabase.
+      // Quản trị viên được xem cả bài đang biên soạn; học viên chỉ xem bài đã xuất bản.
+      const { data: isAdmin, error: adminError } =
+        await supabase.rpc('is_admin');
+
+      if (adminError) throw adminError;
+
+      let lessonQuery = supabase
+        .from('lessons')
+        .select('*')
+        .eq('id', LESSON_ID);
+
+      if (!isAdmin) {
+        lessonQuery = lessonQuery.eq('is_published', true);
+      }
+
       const { data: lesson, error: lessonError } =
-        await supabase
-          .from('lessons')
-          .select('*')
-          .eq('id', LESSON_ID)
-          .eq('is_published', true)
-          .single();
+        await lessonQuery.single();
 
       if (lessonError) throw lessonError;
 
