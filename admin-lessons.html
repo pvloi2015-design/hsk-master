@@ -132,8 +132,17 @@ function renderList(schema){
    const previewLabel=document.createElement('label');previewLabel.textContent='Xem trước video YouTube';
    const previewBtn=document.createElement('button');previewBtn.type='button';previewBtn.className='secondary';previewBtn.textContent='Tạo xem trước';
    const previewArea=document.createElement('div');
-   previewBtn.onclick=()=>{const url=grid.querySelector('input[data-key="youtube_url"]')?.value||item.youtube_url||'';const embed=youtubeEmbed(url);previewArea.replaceChildren();if(!embed){previewArea.textContent='Đường dẫn YouTube chưa hợp lệ.';return;}const frame=document.createElement('iframe');frame.src=embed;frame.width='100%';frame.height='280';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.style.border='0';previewArea.append(frame);};
-   previewBox.append(previewLabel,previewBtn,previewArea);previewBox.dataset.videoPreview='1';previewBox.classList.toggle('hidden',(item.source_type||'youtube')==='storage');sourceSelect.addEventListener('change',()=>previewBox.classList.toggle('hidden',sourceSelect.value==='storage'));card.append(previewBox);
+   const youtubeInput=grid.querySelector('input[data-key="youtube_url"]');
+   const renderYoutubePreview=()=>{
+    const url=youtubeInput?.value||item.youtube_url||'';
+    const embed=youtubeEmbed(url);previewArea.replaceChildren();
+    if(!embed){if(url.trim())previewArea.textContent='Đường dẫn YouTube chưa hợp lệ.';return;}
+    const frame=document.createElement('iframe');frame.src=embed;frame.width='100%';frame.height='280';frame.loading='lazy';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;frame.style.border='0';previewArea.append(frame);
+   };
+   previewBtn.onclick=renderYoutubePreview;
+   if(youtubeInput){youtubeInput.addEventListener('change',renderYoutubePreview);youtubeInput.addEventListener('blur',renderYoutubePreview);}
+   previewBox.append(previewLabel,previewBtn,previewArea);previewBox.dataset.videoPreview='1';previewBox.classList.toggle('hidden',(item.source_type||'youtube')==='storage');sourceSelect.addEventListener('change',()=>{const isStorage=sourceSelect.value==='storage';previewBox.classList.toggle('hidden',isStorage);if(!isStorage)renderYoutubePreview();});card.append(previewBox);
+   if((item.source_type||'youtube')==='youtube' && (youtubeInput?.value||item.youtube_url))renderYoutubePreview();
   }
   card.append(grid);root.append(card);
  });
