@@ -501,7 +501,7 @@
   function getYouTubeEmbedUrl(rawUrl) {
     try {
       const url = new URL(rawUrl);
-      const host = url.hostname.replace(/^www\\./, '');
+      const host = url.hostname.replace(/^www\./, '');
       let videoId = '';
       if (host === 'youtu.be') {
         videoId = url.pathname.split('/').filter(Boolean)[0] || '';
@@ -585,7 +585,7 @@
           frame.loading = 'lazy';
           frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
           frame.allowFullscreen = true;
-          referrerPolicy = 'strict-origin-when-cross-origin';
+          frame.referrerPolicy = 'strict-origin-when-cross-origin';
           card.appendChild(frame);
         }
       } else {
