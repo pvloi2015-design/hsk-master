@@ -79,7 +79,29 @@ function renderList(schema){
    uploadWrap=document.createElement('div');uploadWrap.className='field wide';
    const uploadLabel=document.createElement('label');uploadLabel.textContent='Tải video lên Supabase Storage (MP4/WebM, tối đa 50 MB)';
    const file=document.createElement('input');file.type='file';file.accept='video/mp4,video/webm,.mp4,.webm';
-   const uploadStatus=document.createElement('span');uploadStatus.className='hint';uploadStatus.textContent=item.storage_path?'Đã chọn tệp: '+item.storage_path:'Chưa tải tệp lên.';
+   const uploadStatus=document.createElement('span');uploadStatus.className='hint';uploadStatus.textContent=item.storage_path?'Đã lưu tệp: '+item.storage_path:'Chưa tải tệp lên.';
+   const storagePreview=document.createElement('div');storagePreview.className='wide';
+   async function showStoragePreview(path){
+    storagePreview.replaceChildren();
+    if(!path){uploadStatus.textContent='Chưa có tệp video trong Storage.';return;}
+    uploadStatus.textContent='Đang tạo liên kết xem video...';
+    try{
+     let result=await supabase.storage.from('lesson-videos').createSignedUrl(path,3600);
+     if(result.error){
+      const refreshed=await supabase.auth.refreshSession();
+      if(refreshed.error)throw refreshed.error;
+      result=await supabase.storage.from('lesson-videos').createSignedUrl(path,3600);
+     }
+     if(result.error)throw result.error;
+     if(!result.data?.signedUrl)throw new Error('Không nhận được liên kết xem video.');
+     const player=document.createElement('video');
+     player.controls=true;player.preload='metadata';player.playsInline=true;
+     player.src=result.data.signedUrl;player.style.width='100%';player.style.maxWidth='640px';player.style.maxHeight='360px';player.style.marginTop='8px';
+     storagePreview.append(player);
+     uploadStatus.textContent='Đã sẵn sàng phát video từ Supabase Storage.';
+    }catch(err){uploadStatus.textContent='Không tạo được liên kết xem video: '+err.message;}
+   }
+   if(item.storage_path)showStoragePreview(item.storage_path);
    const uploadBtn=document.createElement('button');uploadBtn.type='button';uploadBtn.className='secondary';uploadBtn.textContent='Tải video lên';
    uploadBtn.onclick=async()=>{
     const chosen=file.files?.[0];if(!chosen){uploadStatus.textContent='Vui lòng chọn tệp MP4 hoặc WebM.';return;}
@@ -94,12 +116,11 @@ function renderList(schema){
      if(error)throw error;
      contentData.videos[index]={...(contentData.videos[index]||{}),source_type:'storage',storage_path:path,video_url:''};
      sourceSelect.value='storage';if(typeof applyVideoSource==='function')applyVideoSource();uploadStatus.textContent='Tải lên thành công: '+path;
-     const {data:signed,error:signedError}=await supabase.storage.from('lesson-videos').createSignedUrl(path,3600);
-     if(!signedError&&signed?.signedUrl){const preview=document.createElement('video');preview.controls=true;preview.src=signed.signedUrl;preview.style.width='100%';preview.style.maxWidth='520px';preview.style.marginTop='8px';uploadWrap.append(preview);}
+     await showStoragePreview(path);
     }catch(err){uploadStatus.textContent='Lỗi tải lên: '+err.message;}
     finally{uploadBtn.disabled=false;}
    };
-   uploadWrap.append(uploadLabel,file,uploadBtn,uploadStatus);grid.append(uploadWrap);
+   uploadWrap.append(uploadLabel,file,uploadBtn,uploadStatus,storagePreview);grid.append(uploadWrap);
   }
   schema.fields.forEach(([key,label])=>{const wrap=document.createElement('div');wrap.className='field'+(['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?' wide':'');const lab=document.createElement('label');lab.textContent=label;let input;
    input=['description','subtitles','transcript','question','explanation','text','translation','example','example_translation','options'].includes(key)?document.createElement('textarea'):document.createElement('input');
@@ -107,7 +128,7 @@ function renderList(schema){
    wrap.append(lab,input);grid.append(wrap);if(key==='youtube_url')youtubeFieldWrap=wrap;
   });
   if(schema.key==='videos'){
-   const applyVideoSource=()=>{const isStorage=sourceSelect.value==='storage';uploadWrap.classList.toggle('hidden',!isStorage);if(youtubeFieldWrap)youtubeFieldWrap.classList.toggle('hidden',isStorage);};applyVideoSource();sourceSelect.onchange=()=>{contentData.videos[index]={...(contentData.videos[index]||{}),source_type:sourceSelect.value};applyVideoSource();};
+   const applyVideoSource=()=>{const isStorage=sourceSelect.value==='storage';uploadWrap.classList.toggle('hidden',!isStorage);if(youtubeFieldWrap)youtubeFieldWrap.classList.toggle('hidden',isStorage);if(isStorage&&item.storage_path&&!storagePreview.querySelector('video'))showStoragePreview(item.storage_path);};applyVideoSource();sourceSelect.onchange=()=>{contentData.videos[index]={...(contentData.videos[index]||{}),source_type:sourceSelect.value};applyVideoSource();};
    previewBox=document.createElement('div');previewBox.className='field wide';
    const previewLabel=document.createElement('label');previewLabel.textContent='Xem trước video YouTube';
    const previewBtn=document.createElement('button');previewBtn.type='button';previewBtn.className='secondary';previewBtn.textContent='Tạo xem trước';
