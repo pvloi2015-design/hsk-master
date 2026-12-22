@@ -125,6 +125,33 @@
       border-radius: 9px;
     }
 
+    .video-item {
+      padding: 16px;
+      margin: 14px 0;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .video-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 0;
+      border-radius: 8px;
+      display: block;
+      background: #0f172a;
+      margin-top: 10px;
+    }
+
+    .video-player {
+      width: 100%;
+      max-height: 520px;
+      border-radius: 8px;
+      display: block;
+      background: #0f172a;
+      margin-top: 10px;
+    }
+
     .pattern {
       color: #a9232d;
       font-weight: bold;
@@ -286,8 +313,13 @@
     <div id="grammar"></div>
   </section>
 
+  <section class="card" id="videosCard">
+    <h2>5. Video bài học</h2>
+    <div id="videos"><p class="subtitle">Đang tải video...</p></div>
+  </section>
+
   <section class="card">
-    <h2>5. Luyện tập</h2>
+    <h2>6. Luyện tập</h2>
     <p class="subtitle">
       Hoàn thành các câu hỏi để kiểm tra kiến thức.
       Mỗi câu được tính điểm theo dữ liệu bài học.
@@ -319,8 +351,11 @@
   const SUPABASE_PUBLISHABLE_KEY =
     'sb_publishable__5scfh8Lt6B_qX3Fs-I_6Q_ycEJv7ZN';
 
-  const LESSON_ID =
-    'e9534fb1-e87c-419f-bf8c-b65e135772dc';
+  // Ưu tiên ID bài học trên URL để dùng chung trang cho HSK1–HSK9.
+  // Giữ ID cũ làm mặc định tương thích với liên kết hiện tại.
+  const DEFAULT_LESSON_ID = 'e9534fb1-e87c-419f-bf8c-b65e135772dc';
+  const LESSON_ID = new URLSearchParams(window.location.search)
+    .get('id') || DEFAULT_LESSON_ID;
 
   const statusMessage =
     document.getElementById('statusMessage');
@@ -379,9 +414,9 @@
       const box = document.createElement('div');
       box.className = 'dialogue-item';
 
-      if (item.speaker) {
-        addText(box, 'div', 'Người nói: ' + item.speaker, 'subtitle');
-      }
+      addText(box, 'div', item.speaker
+        ? 'Nhân vật ' + item.speaker
+        : '', 'subtitle');
 
       addText(box, 'div', item.hanzi, 'hanzi');
       addText(box, 'div', item.pinyin, 'pinyin');
@@ -461,6 +496,105 @@
 
       container.appendChild(box);
     });
+  }
+
+  function getYouTubeEmbedUrl(rawUrl) {
+    try {
+      const url = new URL(rawUrl);
+      const host = url.hostname.replace(/^www\\./, '');
+      let videoId = '';
+      if (host === 'youtu.be') {
+        videoId = url.pathname.split('/').filter(Boolean)[0] || '';
+      } else if (host === 'youtube.com' || host === 'm.youtube.com' ||
+                 host === 'youtube-nocookie.com') {
+        videoId = url.searchParams.get('v') ||
+          url.pathname.split('/').filter(Boolean).pop() || '';
+        if (['watch', 'shorts', 'live', 'embed'].includes(videoId)) {
+          const parts = url.pathname.split('/').filter(Boolean);
+          videoId = parts[parts.length - 1] || '';
+        }
+      }
+      return /^[A-Za-z0-9_-]{6,}$/.test(videoId)
+        ? 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId)
+        : '';
+    } catch {
+      return '';
+    }
+  }
+
+  async function renderVideos(items) {
+    const container = document.getElementById('videos');
+    container.replaceChildren();
+
+    if (!Array.isArray(items) || items.length === 0) {
+      addText(container, 'p', 'Bài học chưa có video.', 'subtitle');
+      return;
+    }
+
+    for (const [index, item] of items.entries()) {
+      const card = document.createElement('article');
+      card.className = 'video-item';
+      addText(card, 'h3', item.title || `Video ${index + 1}`);
+      if (item.description) addText(card, 'p', item.description, 'subtitle');
+
+      const source = item.source_type ||
+        (item.storage_path ? 'storage' : 'youtube');
+
+      if (source === 'storage' && item.storage_path) {
+        const loading = addText(card, 'p', 'Đang tạo liên kết video an toàn...', 'subtitle');
+        try {
+          let result = await supabase.storage
+            .from('lesson-videos')
+            .createSignedUrl(item.storage_path, 3600);
+
+          if (result.error && currentSession?.refresh_token) {
+            const refreshed = await supabase.auth.refreshSession();
+            if (!refreshed.error) {
+              currentSession = refreshed.data.session || currentSession;
+              result = await supabase.storage
+                .from('lesson-videos')
+                .createSignedUrl(item.storage_path, 3600);
+            }
+          }
+
+          if (result.error) throw result.error;
+          if (!result.data?.signedUrl) throw new Error('Không nhận được liên kết xem video.');
+
+          loading.remove();
+          const player = document.createElement('video');
+          player.className = 'video-player';
+          player.controls = true;
+          player.preload = 'metadata';
+          player.playsInline = true;
+          player.src = result.data.signedUrl;
+          if (item.thumbnail_url) player.poster = item.thumbnail_url;
+          card.appendChild(player);
+        } catch (error) {
+          loading.className = 'result incorrect';
+          loading.textContent = 'Không thể tải video: ' + error.message;
+        }
+      } else if (item.youtube_url) {
+        const embedUrl = getYouTubeEmbedUrl(item.youtube_url);
+        if (!embedUrl) {
+          addText(card, 'p', 'Đường dẫn YouTube không hợp lệ.', 'result incorrect');
+        } else {
+          const frame = document.createElement('iframe');
+          frame.className = 'video-frame';
+          frame.src = embedUrl;
+          frame.title = item.title || `Video ${index + 1}`;
+          frame.loading = 'lazy';
+          frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          frame.allowFullscreen = true;
+          referrerPolicy = 'strict-origin-when-cross-origin';
+          card.appendChild(frame);
+        }
+      } else {
+        addText(card, 'p', 'Mục video chưa có đường dẫn YouTube hoặc tệp Storage.', 'subtitle');
+      }
+
+      if (item.subtitles) addText(card, 'p', item.subtitles, 'subtitle');
+      container.appendChild(card);
+    }
   }
 
   function getOptions(question) {
@@ -547,18 +681,12 @@ if (question.passage) {
 }
 
 
-    // Hiển thị hướng dẫn của từng câu hỏi.
-    if (question.instruction) {
-      addText(card, 'p', question.instruction, 'subtitle');
-    }
-
-    // Một số câu sắp xếp câu dùng translation làm gợi ý thay cho prompt.
-    const promptText = question.prompt || question.question || '';
-    if (promptText) {
-      addText(card, 'div', promptText, 'question-prompt');
-    } else if (question.translation) {
-      addText(card, 'div', 'Dịch nghĩa: ' + question.translation, 'question-prompt');
-    }
+    addText(
+      card,
+      'div',
+      question.prompt || question.question || '',
+      'question-prompt'
+    );
 
     const inputArea = document.createElement('div');
     card.appendChild(inputArea);
@@ -616,24 +744,6 @@ if (question.passage) {
           option.value = item;
           option.textContent = item;
           select.appendChild(option);
-        });
-
-        // Không cho chọn cùng một từ ở nhiều vị trí.
-        select.addEventListener('change', () => {
-          const selects = Array.from(inputArea.querySelectorAll('.order-select'));
-          const chosenByOthers = new Set(
-            selects.filter(other => other !== select && other.value)
-              .map(other => other.value)
-          );
-
-          selects.forEach(other => {
-            Array.from(other.options).forEach(option => {
-              if (option.value) {
-                option.disabled = chosenByOthers.has(option.value) &&
-                  other.value !== option.value;
-              }
-            });
-          });
         });
 
         label.appendChild(select);
@@ -941,6 +1051,7 @@ if (question.passage) {
       expectedExerciseCount = (exerciseResult.data || []).length;
 
       renderLesson(lesson, levelResult.data);
+      await renderVideos(lesson.content?.videos || []);
       renderVocabulary(vocabularyResult.data || []);
       renderGrammar(grammarResult.data || []);
 
