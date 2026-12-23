@@ -388,27 +388,82 @@
       const box = document.createElement('div');
       box.className = 'dialogue-item';
 
-      // Mỗi lượt hội thoại có thể dùng ảnh riêng từ image_url/image.
-      // Nếu chưa khai báo ảnh, hiển thị minh họa trực quan để bố cục không bị trống.
-      const imageUrl = item.image_url || item.image || item.illustration_url || '';
-      if (imageUrl) {
+      // 9 ảnh minh họa đã tải lên bucket riêng tư lesson-images.
+      // Ưu tiên đường dẫn được lưu trong dữ liệu; nếu chưa có thì ghép theo thứ tự hội thoại Bài 1.
+      const lessonImageFiles = [
+        '01_AI_Tieu_Ngu_chao_hoi.jpg',
+        '02_Minh_chao_hoi.jpg',
+        '03_Linh_chao_hoi.jpg',
+        '04_Thay_Vuong_hoi_tham.jpg',
+        '05_AI_Tieu_Ngu_cam_on.jpg',
+        '06_Minh_phan_hoi.jpg',
+        '07_Linh_cam_on.jpg',
+        '08_Thay_Vuong_dong_vien.jpg',
+        '09_Ca_nhom_tam_biet.jpg'
+      ];
+      const lessonImageFolder = 'e9534fb1-e87c-419f-bf8c-b65e135772dc';
+      const imagePath = item.image_storage_path || item.storage_path ||
+        (lessonImageFiles[index] ? lessonImageFolder + '/' + lessonImageFiles[index] : '');
+      const directImageUrl = item.image_url || item.image || item.illustration_url || '';
+
+      const placeholder = document.createElement('div');
+      placeholder.className = 'dialogue-placeholder';
+      placeholder.setAttribute('aria-label', 'Đang tải hình minh họa hội thoại');
+      const people = document.createElement('span');
+      people.textContent = '🤖';
+      const greeting = document.createElement('span');
+      greeting.textContent = 'Đang tải hình minh họa...';
+      placeholder.append(people, greeting);
+      box.appendChild(placeholder);
+
+      if (directImageUrl || imagePath) {
         const illustration = document.createElement('img');
         illustration.className = 'dialogue-illustration';
-        illustration.src = imageUrl;
         illustration.alt = item.image_alt || ('Hình minh họa hội thoại ' + (index + 1));
         illustration.loading = 'lazy';
-        illustration.onerror = () => illustration.remove();
-        box.appendChild(illustration);
-      } else {
-        const placeholder = document.createElement('div');
-        placeholder.className = 'dialogue-placeholder';
-        placeholder.setAttribute('aria-label', 'Minh họa hội thoại');
-        const people = document.createElement('span');
-        people.textContent = index % 2 === 0 ? '👩🏻‍🎓' : '👨🏻‍🎓';
-        const greeting = document.createElement('span');
-        greeting.textContent = '💬 你好！';
-        placeholder.append(people, greeting);
-        box.appendChild(placeholder);
+        illustration.style.display = 'none';
+        box.insertBefore(illustration, placeholder);
+
+        const showImage = (url) => {
+          illustration.onload = () => {
+            illustration.style.display = 'block';
+            placeholder.remove();
+          };
+          illustration.onerror = () => {
+            illustration.remove();
+            placeholder.querySelector('span:last-child').textContent = 'Chưa tải được hình minh họa';
+          };
+          illustration.src = url;
+        };
+
+        if (directImageUrl) {
+          showImage(directImageUrl);
+        } else {
+          (async () => {
+            try {
+              let result = await supabase.storage
+                .from('lesson-images')
+                .createSignedUrl(imagePath, 3600);
+
+              if (result.error && currentSession?.refresh_token) {
+                const refreshed = await supabase.auth.refreshSession();
+                if (!refreshed.error) {
+                  currentSession = refreshed.data.session || currentSession;
+                  result = await supabase.storage
+                    .from('lesson-images')
+                    .createSignedUrl(imagePath, 3600);
+                }
+              }
+
+              if (result.error) throw result.error;
+              if (!result.data?.signedUrl) throw new Error('Không tạo được liên kết ảnh an toàn.');
+              showImage(result.data.signedUrl);
+            } catch (error) {
+              placeholder.querySelector('span:last-child').textContent =
+                'Không thể tải hình minh họa: ' + error.message;
+            }
+          })();
+        }
       }
 
       addText(box, 'div', item.speaker
