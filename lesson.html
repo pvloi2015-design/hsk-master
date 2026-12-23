@@ -136,24 +136,59 @@
     li { margin: 5px 0; }
 
     .dialogue-item {
-      display: grid; grid-template-columns: minmax(0, 1fr);
-      padding: 15px 17px; margin: 10px 0; background: #fafbfe;
-      border: 1px solid #edf0f5; border-left: 3px solid var(--brand);
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      align-items: center;
+      gap: 16px;
+      padding: 13px 15px;
+      margin: 10px 0;
+      background: #fafbfe;
+      border: 1px solid #edf0f5;
+      border-left: 3px solid var(--brand);
       border-radius: 11px;
+    }
+    .dialogue-media {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 118px;
+      overflow: hidden;
+      border-radius: 9px;
+      background: linear-gradient(120deg,#fff1e9,#eef5ff);
     }
     .dialogue-illustration {
       display: block;
       width: 100%;
-      height: auto;
-      max-height: 220px;
+      height: 140px;
       object-fit: contain;
       object-position: center;
-      border-radius: 10px;
-      margin: 0 0 12px;
+      border-radius: 9px;
       background: #f3f5fa;
     }
-    .dialogue-placeholder { display:flex; align-items:center; justify-content:center; gap:18px; min-height:110px; margin-bottom:12px; border-radius:10px; background:linear-gradient(120deg,#fff1e9,#eef5ff); font-size:42px; }
-    .dialogue-placeholder span:last-child { font-size:14px; color:#596579; font-weight:700; }
+    .dialogue-placeholder {
+      display:flex;
+      flex-direction: column;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      width:100%;
+      min-height:118px;
+      margin:0;
+      background:transparent;
+      font-size:32px;
+    }
+    .dialogue-placeholder span:last-child { font-size:11px; color:#596579; font-weight:700; text-align:center; }
+    .dialogue-text { min-width:0; }
+    @media (max-width: 560px) {
+      .dialogue-item { grid-template-columns: 108px minmax(0,1fr); gap:10px; padding:10px; }
+      .dialogue-media { min-height:104px; }
+      .dialogue-illustration { height:116px; }
+      .dialogue-placeholder { min-height:104px; font-size:27px; }
+      .dialogue-placeholder span:last-child { font-size:10px; }
+      .dialogue-item .hanzi { font-size:21px; }
+      .dialogue-item .pinyin, .dialogue-item .meaning, .dialogue-item .subtitle { font-size:12px; }
+    }
     .lesson-nav a { scroll-margin-top: 100px; }
     html { scroll-behavior: smooth; scroll-padding-top: 105px; }
     section[id] { scroll-margin-top: 105px; }
@@ -398,6 +433,12 @@
       const box = document.createElement('div');
       box.className = 'dialogue-item';
 
+      const media = document.createElement('div');
+      media.className = 'dialogue-media';
+      const textPanel = document.createElement('div');
+      textPanel.className = 'dialogue-text';
+      box.append(media, textPanel);
+
       // 9 ảnh minh họa đã tải lên bucket riêng tư lesson-images.
       // Ưu tiên đường dẫn được lưu trong dữ liệu; nếu chưa có thì ghép theo thứ tự hội thoại Bài 1.
       const lessonImageFiles = [
@@ -424,7 +465,7 @@
       const greeting = document.createElement('span');
       greeting.textContent = 'Đang tải hình minh họa...';
       placeholder.append(people, greeting);
-      box.appendChild(placeholder);
+      media.appendChild(placeholder);
 
       if (directImageUrl || imagePath) {
         const illustration = document.createElement('img');
@@ -435,7 +476,7 @@
         illustration.loading = 'eager';
         illustration.decoding = 'async';
         illustration.style.display = 'none';
-        box.insertBefore(illustration, placeholder);
+        media.insertBefore(illustration, placeholder);
 
         const showImage = (url) => {
           illustration.onload = () => {
@@ -491,13 +532,13 @@
         }
       }
 
-      addText(box, 'div', item.speaker
+      addText(textPanel, 'div', item.speaker
         ? 'Nhân vật ' + item.speaker
         : '', 'subtitle');
 
-      addText(box, 'div', item.hanzi, 'hanzi');
-      addText(box, 'div', item.pinyin, 'pinyin');
-      addText(box, 'div', item.vietnamese, 'meaning');
+      addText(textPanel, 'div', item.hanzi, 'hanzi');
+      addText(textPanel, 'div', item.pinyin, 'pinyin');
+      addText(textPanel, 'div', item.vietnamese, 'meaning');
 
       dialogue.appendChild(box);
     });
