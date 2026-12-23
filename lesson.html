@@ -81,6 +81,21 @@
       background: var(--brand); flex: 0 0 4px;
     }
 
+
+    .accordion-card { padding: 0; overflow: hidden; transition: box-shadow .2s, border-color .2s; }
+    .section-accordion > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 19px 23px; user-select: none; }
+    .section-accordion > summary::-webkit-details-marker { display: none; }
+    .section-title { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 18px; font-weight: 800; }
+    .section-title::before { content: ""; width: 4px; height: 21px; border-radius: 5px; background: var(--brand); flex: 0 0 4px; }
+    .accordion-hint { color: var(--brand); background: var(--soft-red); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 750; white-space: nowrap; }
+    .accordion-hint::after { content: "＋"; margin-left: 7px; font-size: 13px; }
+    .section-accordion[open] > summary { border-bottom: 1px solid var(--line); background: linear-gradient(100deg,#fff 0%,#fff8f8 100%); }
+    .section-accordion[open] .accordion-hint::after { content: "−"; }
+    .section-accordion[open] .accordion-hint { background: #f1f5f9; color: #64748b; }
+    .accordion-content { padding: 18px 23px 22px; animation: accordionIn .18s ease-out; }
+    @keyframes accordionIn { from { opacity: .45; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .accordion-card:has(details[open]) { border-color: #efd5d9; box-shadow: 0 9px 28px rgba(179,38,53,.07); }
+
     .hero-card {
       position: relative; overflow: hidden; padding: 30px;
       background: linear-gradient(115deg, #fff 0%, #fff 62%, #fff3f4 100%);
@@ -183,6 +198,11 @@
       header h1 { font-size: 17px; }
       .container { margin: 17px auto 35px; padding: 0 13px; }
       .card { padding: 18px; border-radius: 13px; }
+      .accordion-card { padding: 0; }
+      .section-accordion > summary { padding: 16px; }
+      .section-title { font-size: 16px; }
+      .accordion-content { padding: 14px 15px 18px; }
+      .accordion-hint { font-size: 10px; padding: 4px 8px; }
       .hero-card { padding: 23px 19px; }
       .hero-card h2 { max-width: 100%; font-size: 25px; }
       .hero-card::after { right: 12px; top: 15px; font-size: 72px; }
@@ -232,47 +252,52 @@
     <a href="#practiceCard">Luyện tập</a>
   </nav>
 
-  <section class="card" id="objectivesCard">
-    <h2>🎯 Mục tiêu bài học</h2>
-    <ul id="objectives"></ul>
+  <section class="card accordion-card" id="objectivesCard">
+    <details class="section-accordion">
+      <summary><span class="section-title">🎯 Mục tiêu bài học</span><span class="accordion-hint">Mở nội dung</span></summary>
+      <div class="accordion-content"><ul id="objectives"></ul></div>
+    </details>
   </section>
 
-  <section class="card" id="dialogueCard">
-    <h2>2. Hội thoại</h2>
-    <div id="dialogue"></div>
+  <section class="card accordion-card" id="dialogueCard">
+    <details class="section-accordion">
+      <summary><span class="section-title">2. Hội thoại</span><span class="accordion-hint">Mở nội dung</span></summary>
+      <div class="accordion-content"><div id="dialogue"></div></div>
+    </details>
   </section>
 
-  <section class="card" id="vocabularyCard">
-    <h2>3. Từ vựng</h2>
-    <div id="vocabulary" class="vocab-grid"></div>
+  <section class="card accordion-card" id="vocabularyCard">
+    <details class="section-accordion">
+      <summary><span class="section-title">3. Từ vựng</span><span class="accordion-hint">Mở nội dung</span></summary>
+      <div class="accordion-content"><div id="vocabulary" class="vocab-grid"></div></div>
+    </details>
   </section>
 
-  <section class="card" id="grammarCard">
-    <h2>4. Ngữ pháp</h2>
-    <div id="grammar"></div>
+  <section class="card accordion-card" id="grammarCard">
+    <details class="section-accordion">
+      <summary><span class="section-title">4. Ngữ pháp</span><span class="accordion-hint">Mở nội dung</span></summary>
+      <div class="accordion-content"><div id="grammar"></div></div>
+    </details>
   </section>
 
-  <section class="card" id="videosCard">
-    <h2>▶️ Video bài học</h2>
-    <div id="videos"><p class="subtitle">Đang tải video...</p></div>
+  <section class="card accordion-card" id="videosCard">
+    <details class="section-accordion">
+      <summary><span class="section-title">5. ▶️ Video bài học</span><span class="accordion-hint">Mở nội dung</span></summary>
+      <div class="accordion-content"><div id="videos"><p class="subtitle">Đang tải video...</p></div></div>
+    </details>
   </section>
 
-  <section class="card" id="practiceCard">
-    <h2>6. Luyện tập</h2>
-    <p class="subtitle">
-      Hoàn thành các câu hỏi để kiểm tra kiến thức.
-      Mỗi câu được tính điểm theo dữ liệu bài học.
-    </p>
-
-    <div id="exercises"></div>
-
-    <div id="scoreSummary" class="result hidden"></div>
-
-    <button id="finishLessonButton" type="button">
-      Hoàn thành bài học và lưu kết quả
-    </button>
-
-    <div id="finalSaveMessage" class="result hidden"></div>
+  <section class="card accordion-card" id="practiceCard">
+    <details class="section-accordion">
+      <summary><span class="section-title">6. Luyện tập</span><span class="accordion-hint">Mở nội dung</span></summary>
+      <div class="accordion-content">
+        <p class="subtitle">Hoàn thành các câu hỏi để kiểm tra kiến thức. Mỗi câu được tính điểm theo dữ liệu bài học.</p>
+        <div id="exercises"></div>
+        <div id="scoreSummary" class="result hidden"></div>
+        <button id="finishLessonButton" type="button">Hoàn thành bài học và lưu kết quả</button>
+        <div id="finalSaveMessage" class="result hidden"></div>
+      </div>
+    </details>
   </section>
 
   <a class="back-link" href="./dashboard.html">
@@ -295,6 +320,16 @@
   const DEFAULT_LESSON_ID = 'e9534fb1-e87c-419f-bf8c-b65e135772dc';
   const LESSON_ID = new URLSearchParams(window.location.search)
     .get('id') || DEFAULT_LESSON_ID;
+
+
+  // Khi chọn mục điều hướng, tự mở phần nội dung tương ứng trước khi cuộn đến.
+  document.querySelectorAll('.lesson-nav a[href^="#"]').forEach(link => {
+    link.addEventListener('click', () => {
+      const target = document.querySelector(link.getAttribute('href'));
+      const accordion = target?.querySelector('.section-accordion');
+      if (accordion) accordion.open = true;
+    });
+  });
 
   const statusMessage =
     document.getElementById('statusMessage');
