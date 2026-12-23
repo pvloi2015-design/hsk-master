@@ -443,7 +443,7 @@
       // Các tệp ảnh nằm trong bucket riêng tư lesson-images, thư mục là UUID của Bài 1.
       const lessonImageFolder = 'e9534fb1-e87c-419f-bf8c-b65e135772dc';
       const speakerVisuals = {
-        '王一飞': {
+        '小明': {
           label: 'Minh (小明)',
           image: '02_Minh_chao_hoi.jpg',
           alt: 'Minh (小明), học sinh nam đang chào hỏi'
@@ -452,6 +452,11 @@
           label: 'AI Tiểu Ngữ (小语)',
           image: '01_AI_Tieu_Ngu_chao_hoi.jpg',
           alt: 'AI Tiểu Ngữ, robot trợ lý đang chào hỏi'
+        },
+        '小玲': {
+          label: 'Linh (小玲)',
+          image: '03_Linh_chao_hoi.jpg',
+          alt: 'Linh, học sinh nữ đang chào hỏi'
         },
         '学生们': {
           label: 'Nhóm học sinh (学生们)',
@@ -468,10 +473,7 @@
       // Lượt 9 là lời Thầy Vương nói với học sinh; nội dung speaker trong JSON cũ
       // đang ghi nhầm 王一飞. Ghi đè vai trò hiển thị cho riêng lượt này.
       const speakerKey = String(item.speaker || '').trim();
-      const isTeacherFarewell = String(item.hanzi || '').trim() === '同学们，再见！';
-      const visual = isTeacherFarewell
-        ? speakerVisuals['王老师']
-        : (speakerVisuals[speakerKey] || null);
+      const visual = speakerVisuals[speakerKey] || null;
 
       // Với 10 lượt hội thoại Bài 1, ưu tiên ảnh đã ánh xạ theo nhân vật.
       // Chỉ dùng đường dẫn ảnh riêng trong JSON khi không có ánh xạ nhân vật.
