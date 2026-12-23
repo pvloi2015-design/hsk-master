@@ -420,7 +420,10 @@
         const illustration = document.createElement('img');
         illustration.className = 'dialogue-illustration';
         illustration.alt = item.image_alt || ('Hình minh họa hội thoại ' + (index + 1));
-        illustration.loading = 'lazy';
+        // Ảnh nằm trong vùng accordion có thể đang thu gọn.
+        // Dùng eager để tránh trình duyệt trì hoãn tải ảnh lazy trong vùng ẩn.
+        illustration.loading = 'eager';
+        illustration.decoding = 'async';
         illustration.style.display = 'none';
         box.insertBefore(illustration, placeholder);
 
