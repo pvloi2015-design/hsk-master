@@ -456,8 +456,20 @@
               }
 
               if (result.error) throw result.error;
-              if (!result.data?.signedUrl) throw new Error('Không tạo được liên kết ảnh an toàn.');
-              showImage(result.data.signedUrl);
+
+              // Supabase có thể trả signedURL (URL viết hoa) hoặc signedUrl.
+              const signedPath = result.data?.signedURL || result.data?.signedUrl;
+              if (!signedPath) {
+                throw new Error('Supabase không trả về signed URL cho ảnh.');
+              }
+
+              // Storage trả đường dẫn tương đối /object/sign/...:
+              // cần ghép origin và /storage/v1 để trình duyệt tải đúng ảnh.
+              const imageUrl = /^https?:\/\//i.test(signedPath)
+                ? signedPath
+                : `${SUPABASE_URL}/storage/v1${signedPath.startsWith('/') ? signedPath : '/' + signedPath}`;
+
+              showImage(imageUrl);
             } catch (error) {
               placeholder.querySelector('span:last-child').textContent =
                 'Không thể tải hình minh họa: ' + error.message;
