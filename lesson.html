@@ -439,22 +439,40 @@
       textPanel.className = 'dialogue-text';
       box.append(media, textPanel);
 
-      // 9 ảnh minh họa đã tải lên bucket riêng tư lesson-images.
-      // Ưu tiên đường dẫn được lưu trong dữ liệu; nếu chưa có thì ghép theo thứ tự hội thoại Bài 1.
-      const lessonImageFiles = [
-        '01_AI_Tieu_Ngu_chao_hoi.jpg',
-        '02_Minh_chao_hoi.jpg',
-        '03_Linh_chao_hoi.jpg',
-        '04_Thay_Vuong_hoi_tham.jpg',
-        '05_AI_Tieu_Ngu_cam_on.jpg',
-        '06_Minh_phan_hoi.jpg',
-        '07_Linh_cam_on.jpg',
-        '08_Thay_Vuong_dong_vien.jpg',
-        '09_Ca_nhom_tam_biet.jpg'
-      ];
+      // Ánh xạ ảnh và tên hiển thị theo NGƯỜI NÓI, không theo thứ tự lượt thoại.
+      // Các tệp ảnh nằm trong bucket riêng tư lesson-images, thư mục là UUID của Bài 1.
       const lessonImageFolder = 'e9534fb1-e87c-419f-bf8c-b65e135772dc';
+      const speakerVisuals = {
+        '王一飞': {
+          label: 'Minh (王一飞)',
+          image: '02_Minh_chao_hoi.jpg',
+          alt: 'Minh, học sinh nam đang chào hỏi'
+        },
+        '小语': {
+          label: 'AI Tiểu Ngữ (小语)',
+          image: '01_AI_Tieu_Ngu_chao_hoi.jpg',
+          alt: 'AI Tiểu Ngữ, robot trợ lý đang chào hỏi'
+        },
+        '学生们': {
+          label: 'Nhóm học sinh (学生们)',
+          image: '09_Ca_nhom_tam_biet.jpg',
+          alt: 'Nhóm học sinh HSK MASTER'
+        }
+      };
+
+      // Lượt 9 là lời Thầy Vương nói với học sinh; nội dung speaker trong JSON cũ
+      // đang ghi nhầm 王一飞. Ghi đè vai trò hiển thị cho riêng lượt này.
+      const isTeacherFarewell = item.hanzi === '同学们，再见！';
+      const visual = isTeacherFarewell
+        ? {
+            label: 'Thầy Vương (王老师)',
+            image: '08_Thay_Vuong_dong_vien.jpg',
+            alt: 'Thầy Vương đang động viên và chào học sinh'
+          }
+        : speakerVisuals[item.speaker] || null;
+
       const imagePath = item.image_storage_path || item.storage_path ||
-        (lessonImageFiles[index] ? lessonImageFolder + '/' + lessonImageFiles[index] : '');
+        (visual?.image ? lessonImageFolder + '/' + visual.image : '');
       const directImageUrl = item.image_url || item.image || item.illustration_url || '';
 
       const placeholder = document.createElement('div');
@@ -470,7 +488,7 @@
       if (directImageUrl || imagePath) {
         const illustration = document.createElement('img');
         illustration.className = 'dialogue-illustration';
-        illustration.alt = item.image_alt || ('Hình minh họa hội thoại ' + (index + 1));
+        illustration.alt = item.image_alt || visual?.alt || ('Hình minh họa hội thoại ' + (index + 1));
         // Ảnh nằm trong vùng accordion có thể đang thu gọn.
         // Dùng eager để tránh trình duyệt trì hoãn tải ảnh lazy trong vùng ẩn.
         illustration.loading = 'eager';
@@ -532,9 +550,9 @@
         }
       }
 
-      addText(textPanel, 'div', item.speaker
-        ? 'Nhân vật ' + item.speaker
-        : '', 'subtitle');
+      addText(textPanel, 'div', visual
+        ? 'Nhân vật ' + visual.label
+        : (item.speaker ? 'Nhân vật ' + item.speaker : ''), 'subtitle');
 
       addText(textPanel, 'div', item.hanzi, 'hanzi');
       addText(textPanel, 'div', item.pinyin, 'pinyin');
