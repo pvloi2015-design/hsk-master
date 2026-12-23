@@ -444,9 +444,9 @@
       const lessonImageFolder = 'e9534fb1-e87c-419f-bf8c-b65e135772dc';
       const speakerVisuals = {
         '王一飞': {
-          label: 'Minh (王一飞)',
+          label: 'Minh (小明)',
           image: '02_Minh_chao_hoi.jpg',
-          alt: 'Minh, học sinh nam đang chào hỏi'
+          alt: 'Minh (小明), học sinh nam đang chào hỏi'
         },
         '小语': {
           label: 'AI Tiểu Ngữ (小语)',
@@ -457,19 +457,21 @@
           label: 'Nhóm học sinh (学生们)',
           image: '09_Ca_nhom_tam_biet.jpg',
           alt: 'Nhóm học sinh HSK MASTER'
+        },
+        '王老师': {
+          label: 'Thầy Vương (王老师)',
+          image: '08_Thay_Vuong_dong_vien.jpg',
+          alt: 'Thầy Vương, giáo viên tiếng Trung'
         }
       };
 
       // Lượt 9 là lời Thầy Vương nói với học sinh; nội dung speaker trong JSON cũ
       // đang ghi nhầm 王一飞. Ghi đè vai trò hiển thị cho riêng lượt này.
-      const isTeacherFarewell = item.hanzi === '同学们，再见！';
+      const speakerKey = String(item.speaker || '').trim();
+      const isTeacherFarewell = String(item.hanzi || '').trim() === '同学们，再见！';
       const visual = isTeacherFarewell
-        ? {
-            label: 'Thầy Vương (王老师)',
-            image: '08_Thay_Vuong_dong_vien.jpg',
-            alt: 'Thầy Vương đang động viên và chào học sinh'
-          }
-        : speakerVisuals[item.speaker] || null;
+        ? speakerVisuals['王老师']
+        : (speakerVisuals[speakerKey] || null);
 
       // Với 10 lượt hội thoại Bài 1, ưu tiên ảnh đã ánh xạ theo nhân vật.
       // Chỉ dùng đường dẫn ảnh riêng trong JSON khi không có ánh xạ nhân vật.
@@ -557,8 +559,8 @@
       }
 
       addText(textPanel, 'div', visual
-        ? 'Nhân vật ' + visual.label
-        : (item.speaker ? 'Nhân vật ' + item.speaker : ''), 'subtitle');
+        ? visual.label
+        : (speakerKey || 'Chưa xác định nhân vật'), 'subtitle');
 
       addText(textPanel, 'div', item.hanzi, 'hanzi');
       addText(textPanel, 'div', item.pinyin, 'pinyin');
