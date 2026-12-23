@@ -126,6 +126,12 @@
       border: 1px solid #edf0f5; border-left: 3px solid var(--brand);
       border-radius: 11px;
     }
+    .dialogue-illustration { width: 100%; max-height: 230px; object-fit: cover; border-radius: 10px; margin: 0 0 12px; background: #f3f5fa; }
+    .dialogue-placeholder { display:flex; align-items:center; justify-content:center; gap:18px; min-height:110px; margin-bottom:12px; border-radius:10px; background:linear-gradient(120deg,#fff1e9,#eef5ff); font-size:42px; }
+    .dialogue-placeholder span:last-child { font-size:14px; color:#596579; font-weight:700; }
+    .lesson-nav a { scroll-margin-top: 100px; }
+    html { scroll-behavior: smooth; scroll-padding-top: 105px; }
+    section[id] { scroll-margin-top: 105px; }
     .hanzi { font-size: 25px; font-weight: 750; color: var(--brand); line-height: 1.4; }
     .pinyin { color: #2863a6; margin-top: 3px; font-size: 14px; }
     .meaning { color: var(--muted); font-size: 14px; }
@@ -231,17 +237,17 @@
     <ul id="objectives"></ul>
   </section>
 
-  <section class="card">
+  <section class="card" id="dialogueCard">
     <h2>2. Hội thoại</h2>
     <div id="dialogue"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="vocabularyCard">
     <h2>3. Từ vựng</h2>
     <div id="vocabulary" class="vocab-grid"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="grammarCard">
     <h2>4. Ngữ pháp</h2>
     <div id="grammar"></div>
   </section>
@@ -251,7 +257,7 @@
     <div id="videos"><p class="subtitle">Đang tải video...</p></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="practiceCard">
     <h2>6. Luyện tập</h2>
     <p class="subtitle">
       Hoàn thành các câu hỏi để kiểm tra kiến thức.
@@ -343,9 +349,32 @@
     const dialogue =
       document.getElementById('dialogue');
 
-    (content.dialogue || []).forEach(item => {
+    (content.dialogue || []).forEach((item, index) => {
       const box = document.createElement('div');
       box.className = 'dialogue-item';
+
+      // Mỗi lượt hội thoại có thể dùng ảnh riêng từ image_url/image.
+      // Nếu chưa khai báo ảnh, hiển thị minh họa trực quan để bố cục không bị trống.
+      const imageUrl = item.image_url || item.image || item.illustration_url || '';
+      if (imageUrl) {
+        const illustration = document.createElement('img');
+        illustration.className = 'dialogue-illustration';
+        illustration.src = imageUrl;
+        illustration.alt = item.image_alt || ('Hình minh họa hội thoại ' + (index + 1));
+        illustration.loading = 'lazy';
+        illustration.onerror = () => illustration.remove();
+        box.appendChild(illustration);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'dialogue-placeholder';
+        placeholder.setAttribute('aria-label', 'Minh họa hội thoại');
+        const people = document.createElement('span');
+        people.textContent = index % 2 === 0 ? '👩🏻‍🎓' : '👨🏻‍🎓';
+        const greeting = document.createElement('span');
+        greeting.textContent = '💬 你好！';
+        placeholder.append(people, greeting);
+        box.appendChild(placeholder);
+      }
 
       addText(box, 'div', item.speaker
         ? 'Nhân vật ' + item.speaker
@@ -917,6 +946,17 @@ if (question.passage) {
   document
     .getElementById('finishLessonButton')
     .addEventListener('click', finishLesson);
+
+  // Điều hướng nhanh đến đúng phần nội dung (các đích đã có ID tương ứng).
+  document.querySelectorAll('.lesson-nav a[href^="#"]').forEach(link => {
+    link.addEventListener('click', event => {
+      const target = document.querySelector(link.getAttribute('href'));
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      history.replaceState(null, '', link.getAttribute('href'));
+    });
+  });
 
   async function loadLesson() {
     try {
