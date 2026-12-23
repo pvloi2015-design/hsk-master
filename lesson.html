@@ -161,8 +161,8 @@
       display: block;
       width: 100%;
       height: 140px;
-      object-fit: contain;
-      object-position: center;
+      object-fit: cover;
+      object-position: center 34%;
       border-radius: 9px;
       background: #f3f5fa;
     }
@@ -183,7 +183,7 @@
     @media (max-width: 560px) {
       .dialogue-item { grid-template-columns: 108px minmax(0,1fr); gap:10px; padding:10px; }
       .dialogue-media { min-height:104px; }
-      .dialogue-illustration { height:116px; }
+      .dialogue-illustration { height:116px; object-position:center 32%; }
       .dialogue-placeholder { min-height:104px; font-size:27px; }
       .dialogue-placeholder span:last-child { font-size:10px; }
       .dialogue-item .hanzi { font-size:21px; }
@@ -471,9 +471,15 @@
           }
         : speakerVisuals[item.speaker] || null;
 
-      const imagePath = item.image_storage_path || item.storage_path ||
-        (visual?.image ? lessonImageFolder + '/' + visual.image : '');
-      const directImageUrl = item.image_url || item.image || item.illustration_url || '';
+      // Với 10 lượt hội thoại Bài 1, ưu tiên ảnh đã ánh xạ theo nhân vật.
+      // Chỉ dùng đường dẫn ảnh riêng trong JSON khi không có ánh xạ nhân vật.
+      const mappedImagePath = visual?.image
+        ? lessonImageFolder + '/' + visual.image
+        : '';
+      const imagePath = mappedImagePath || item.image_storage_path || item.storage_path || '';
+      const directImageUrl = mappedImagePath
+        ? ''
+        : (item.image_url || item.image || item.illustration_url || '');
 
       const placeholder = document.createElement('div');
       placeholder.className = 'dialogue-placeholder';
